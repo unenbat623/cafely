@@ -17,8 +17,28 @@ export default function PwaSetup({ label = "Cafely", scope = "/" }: { label?: st
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+    if (!("serviceWorker" in navigator)) return;
+
+    const host = window.location.hostname;
+    const isLocal = host === "localhost" || host === "127.0.0.1" || host.endsWith(".local");
+    const enabled = process.env.NODE_ENV === "production" && !isLocal;
+
+    if (enabled) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      return;
+    }
+
+    // Хөгжүүлэлтийн орчинд өмнө нь суусан SW хуучирсан хуудас өгч,
+    // үйлдлүүд "failed to fetch" болох тул бүрэн цэвэрлэнэ.
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {});
+    if ("caches" in window) {
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.filter((k) => k.startsWith("cafely-")).map((k) => caches.delete(k))))
+        .catch(() => {});
     }
   }, []);
 

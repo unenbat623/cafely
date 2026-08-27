@@ -1,5 +1,5 @@
 /* Cafely — хөнгөн service worker: сүлжээгүй үед ч цэс нээгдэнэ */
-const VERSION = "cafely-v1";
+const VERSION = "cafely-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
@@ -21,6 +21,12 @@ self.addEventListener("activate", (event) => {
 
 function isStatic(url) {
   return url.pathname.startsWith("/_next/static") || url.pathname.startsWith("/uploads/") || url.pathname === "/icon.svg";
+}
+
+/** Нэвтэрсэн хэрэглэгчийн хуудсыг кэшлэхгүй — хувийн мэдээлэл, хуучирсан төлөв */
+const PRIVATE = ["/dashboard", "/login", "/register", "/api"];
+function isPrivate(url) {
+  return PRIVATE.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"));
 }
 
 self.addEventListener("fetch", (event) => {
@@ -49,14 +55,21 @@ self.addEventListener("fetch", (event) => {
 
   // Хуудас — эхлээд сүлжээ, тасарвал кэш, эцэст нь offline хуудас
   if (req.mode === "navigate") {
+    const priv = isPrivate(url);
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(PAGE_CACHE).then((c) => c.put(req, copy));
+          if (!priv && res.ok) {
+            const copy = res.clone();
+            caches.open(PAGE_CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match(OFFLINE_URL))),
+        .catch(() =>
+          priv
+            ? caches.match(OFFLINE_URL)
+            : caches.match(req).then((hit) => hit || caches.match(OFFLINE_URL)),
+        ),
     );
   }
 });
