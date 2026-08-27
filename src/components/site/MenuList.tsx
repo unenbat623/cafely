@@ -8,6 +8,7 @@ import type { Category, MenuItem } from "@/lib/types";
 import { TAG_LABEL } from "@/lib/types";
 import { dict, type Lang, pick } from "@/lib/i18n";
 import { formatPrice } from "@/lib/utils";
+import { glyphFor } from "@/lib/glyph";
 import { Pill } from "./shared";
 
 type Layout = "grid" | "list" | "compact";
@@ -162,11 +163,12 @@ function Tags({ tags, lang }: { tags: string[]; lang: Lang }) {
 }
 
 function Thumb({ item, className }: { item: MenuItem; className?: string }) {
-  return item.image ? (
-    <Image src={item.image} alt={item.name} fill unoptimized className={`object-cover ${className ?? ""}`} />
-  ) : (
-    <div className="absolute inset-0 grid place-items-center bg-[color-mix(in_oklab,var(--brand)_12%,var(--surface))]">
-      <span className="text-3xl opacity-40">🍽️</span>
+  if (item.image) {
+    return <Image src={item.image} alt={item.name} fill unoptimized className={`object-cover ${className ?? ""}`} />;
+  }
+  return (
+    <div className="art absolute inset-0">
+      <span className={`art-glyph ${className ?? ""}`}>{glyphFor(item.name, item.tags)}</span>
     </div>
   );
 }
@@ -193,28 +195,28 @@ function GridCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.45, delay: Math.min(index, 6) * 0.04 }}
-      className={`card group overflow-hidden text-left transition hover:-translate-y-1 hover:shadow-[0_20px_45px_-25px_rgba(0,0,0,0.6)] ${
+      className={`card card-q sheen group overflow-hidden text-left hover:-translate-y-1 hover:border-brand/45 hover:elev-3 ${
         item.available ? "" : "opacity-60"
       }`}
     >
       <div className="relative aspect-4/3 overflow-hidden">
-        <Thumb item={item} className="transition duration-500 group-hover:scale-105" />
+        <Thumb item={item} className="transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-[1.07]" />
         {!item.available ? (
           <span className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-semibold text-white">
             {t.soldOut}
           </span>
         ) : null}
         {item.oldPrice > item.price ? (
-          <span className="absolute left-3 top-3 rounded-pill bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white">
+          <span className="absolute left-3 top-3 z-[2] rounded-pill bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white elev-2">
             -{Math.round((1 - item.price / item.oldPrice) * 100)}%
           </span>
         ) : null}
       </div>
       <div className="p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <h4 className="font-display text-lg font-semibold leading-snug">{pick(lang, item.name, item.nameEn)}</h4>
+          <h4 className="font-display text-lg font-semibold leading-snug tracking-tight">{pick(lang, item.name, item.nameEn)}</h4>
           <div className="text-right shrink-0">
-            <span className="block font-semibold text-brand">{formatPrice(item.price, currency)}</span>
+            <span className="block font-semibold tabular-nums text-brand">{formatPrice(item.price, currency)}</span>
             {item.oldPrice > item.price ? (
               <span className="block text-xs muted-text line-through">{formatPrice(item.oldPrice, currency)}</span>
             ) : null}
@@ -257,20 +259,20 @@ function RowCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.35, delay: Math.min(index, 8) * 0.03 }}
-      className={`card flex w-full items-center gap-4 p-3 text-left transition hover:border-brand/50 ${
+      className={`card group flex w-full items-center gap-4 p-3 text-left hover:-translate-y-0.5 hover:border-brand/45 hover:elev-2 ${
         item.available ? "" : "opacity-60"
       }`}
     >
       {!compact ? (
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.55)]">
-          <Thumb item={item} />
+        <div className="card-q relative h-20 w-20 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.55)]">
+          <Thumb item={item} className="transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-110" />
         </div>
       ) : null}
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="font-display truncate text-base font-semibold">{pick(lang, item.name, item.nameEn)}</span>
           <span className="dotted-line" />
-          <span className="shrink-0 font-semibold text-brand">{formatPrice(item.price, currency)}</span>
+          <span className="shrink-0 font-semibold tabular-nums text-brand">{formatPrice(item.price, currency)}</span>
         </div>
         {item.description ? (
           <p className="mt-1 line-clamp-1 text-sm muted-text">{pick(lang, item.description, item.descriptionEn)}</p>
@@ -317,7 +319,7 @@ function ItemDialog({
         transition={{ type: "spring", stiffness: 320, damping: 30 }}
         className="sheet-panel relative max-h-[92svh] w-full max-w-lg overflow-y-auto overflow-x-hidden rounded-t-3xl border border-line bg-surface sm:rounded-card"
       >
-        <div className="relative aspect-16/10">
+        <div className="card-q relative aspect-16/10">
           <Thumb item={item} />
           <button
             type="button"
@@ -332,7 +334,7 @@ function ItemDialog({
           <div className="flex items-start justify-between gap-4">
             <h3 className="font-display text-2xl font-bold leading-tight">{pick(lang, item.name, item.nameEn)}</h3>
             <div className="text-right shrink-0">
-              <span className="block text-xl font-bold text-brand">{formatPrice(item.price, currency)}</span>
+              <span className="block text-xl font-bold tabular-nums text-brand">{formatPrice(item.price, currency)}</span>
               {item.oldPrice > item.price ? (
                 <span className="block text-sm muted-text line-through">{formatPrice(item.oldPrice, currency)}</span>
               ) : null}

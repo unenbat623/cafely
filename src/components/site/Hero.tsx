@@ -16,7 +16,7 @@ export default function Hero({ site, lang }: { site: SiteSettings; lang: Lang })
 
   const cta = (
     <div className="flex flex-wrap gap-3">
-      <a href="#menu" className="btn btn-primary !px-7 !py-3.5 text-base">
+      <a href="#menu" className="btn btn-primary !px-7 !py-3.5 text-base active:scale-[0.97]">
         {site.hero.ctaPrimary || t.viewMenu}
         <ArrowRight size={18} />
       </a>
@@ -155,8 +155,19 @@ export default function Hero({ site, lang }: { site: SiteSettings; lang: Lang })
 
 function Placeholder() {
   return (
-    <div className="absolute inset-0 grid place-items-center bg-[linear-gradient(140deg,color-mix(in_oklab,var(--brand)_35%,var(--bg)),var(--bg)_60%,color-mix(in_oklab,var(--accent)_25%,var(--bg)))]">
-      <span className="text-[24vw] leading-none opacity-15 select-none sm:text-[14rem]">☕</span>
+    <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(120%_100%_at_15%_0%,color-mix(in_oklab,var(--brand)_40%,transparent),transparent_58%),radial-gradient(90%_90%_at_95%_20%,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_55%),var(--bg)]">
+      <span
+        className="absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, var(--text) 1px, transparent 1px), linear-gradient(to bottom, var(--text) 1px, transparent 1px)",
+          backgroundSize: "72px 72px",
+          maskImage: "radial-gradient(ellipse 70% 60% at 50% 40%, #000, transparent)",
+        }}
+      />
+      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none text-[26vw] leading-none opacity-[0.14] blur-[1px] sm:text-[15rem]">
+        ☕
+      </span>
     </div>
   );
 }

@@ -73,8 +73,8 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((st) => (
-          <Link key={st.label} href={st.href} className="card p-4 transition hover:border-brand/60">
-            <div className="font-display text-2xl font-extrabold text-brand sm:text-3xl">{st.value}</div>
+          <Link key={st.label} href={st.href} className="card p-4 hover:-translate-y-0.5 hover:border-brand/60 hover:elev-2">
+            <div className="font-display text-2xl font-extrabold tabular-nums text-brand sm:text-3xl">{st.value}</div>
             <div className="mt-1 text-sm muted-text">{st.label}</div>
           </Link>
         ))}
@@ -91,7 +91,7 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
                 <Link
                   key={href}
                   href={href}
-                  className="flex items-start gap-3 rounded-xl border border-line p-4 transition hover:-translate-y-0.5 hover:border-brand/60"
+                  className="flex items-start gap-3 rounded-xl border border-line p-4 transition duration-[var(--dur)] [transition-timing-function:var(--ease-out-quint)] hover:-translate-y-0.5 hover:border-brand/60 hover:elev-2"
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_16%,transparent)] text-brand">
                     <Icon size={18} />

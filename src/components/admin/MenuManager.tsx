@@ -9,6 +9,7 @@ import type { ActionState } from "@/actions/auth";
 import type { Category, MenuItem } from "@/lib/types";
 import { TAG_LABEL } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
+import { glyphFor } from "@/lib/glyph";
 import { useShopSlug } from "./ShopProvider";
 import CategoryPanel from "./CategoryPanel";
 import ItemDialog from "./ItemDialog";
@@ -94,13 +95,15 @@ export default function MenuManager({
               {filtered.map((it, i) => (
                 <li
                   key={it.id}
-                  className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)*0.6)] border border-line p-2.5 sm:flex-nowrap"
+                  className="flex flex-wrap items-center gap-3 rounded-[calc(var(--radius)*0.6)] border border-line p-2.5 transition duration-[var(--dur)] hover:border-brand/40 sm:flex-nowrap"
                 >
-                  <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.45)] bg-[color-mix(in_oklab,var(--text)_7%,transparent)]">
+                  <div className="card-q relative h-14 w-14 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.45)]">
                     {it.image ? (
                       <Image src={it.image} alt="" fill unoptimized className="object-cover" />
                     ) : (
-                      <span className="absolute inset-0 grid place-items-center text-lg opacity-40">🍽️</span>
+                      <span className="art absolute inset-0">
+                        <span className="art-glyph">{glyphFor(it.name, it.tags)}</span>
+                      </span>
                     )}
                   </div>
 
@@ -112,7 +115,7 @@ export default function MenuManager({
                       {it.featured ? <Star size={13} className="shrink-0 fill-brand text-brand" /> : null}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs muted-text">
-                      <span className="font-medium text-brand">{formatPrice(it.price, currency)}</span>
+                      <span className="font-medium tabular-nums text-brand">{formatPrice(it.price, currency)}</span>
                       {it.oldPrice > it.price ? <span className="line-through">{formatPrice(it.oldPrice, currency)}</span> : null}
                       {activeCat === "all" ? <span>· {categories.find((c) => c.id === it.categoryId)?.name}</span> : null}
                       {it.tags.map((t) => (

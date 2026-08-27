@@ -52,12 +52,12 @@ export function Features() {
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, i) => (
             <Reveal key={f.title} delay={(i % 3) * 0.07}>
-              <div className="group card relative h-full overflow-hidden p-6 transition hover:-translate-y-1 hover:border-brand/50">
-                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--brand)_40%,transparent),transparent_70%)] opacity-0 transition group-hover:opacity-100" />
-                <span className="relative grid h-11 w-11 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--brand)_16%,transparent)] text-brand">
+              <div className="group card sheen relative h-full overflow-hidden p-6 hover:-translate-y-1 hover:border-brand/50 hover:elev-3">
+                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--brand)_40%,transparent),transparent_70%)] opacity-0 transition duration-[var(--dur-slow)] group-hover:opacity-100" />
+                <span className="relative grid h-11 w-11 place-items-center rounded-xl bg-[linear-gradient(140deg,color-mix(in_oklab,var(--brand)_26%,transparent),color-mix(in_oklab,var(--accent)_14%,transparent))] text-brand ring-1 ring-[color-mix(in_oklab,var(--brand)_28%,transparent)] transition duration-[var(--dur)] group-hover:scale-110">
                   <f.Icon size={20} />
                 </span>
-                <h3 className="font-display relative mt-4 text-lg font-bold">{f.title}</h3>
+                <h3 className="font-display relative mt-4 text-lg font-bold tracking-tight">{f.title}</h3>
                 <p className="relative mt-2 text-sm leading-relaxed muted-text">{f.text}</p>
               </div>
             </Reveal>
@@ -92,8 +92,8 @@ export function HowItWorks() {
           <div className="pointer-events-none absolute left-0 right-0 top-16 hidden h-px bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--brand)_60%,transparent),transparent)] lg:block" />
           {STEPS.map((s, i) => (
             <Reveal key={s.n} delay={i * 0.1}>
-              <div className="card relative h-full p-7">
-                <span className="font-display grid h-12 w-12 place-items-center rounded-xl bg-[linear-gradient(135deg,var(--brand),var(--accent))] text-lg font-extrabold text-white">
+              <div className="card relative h-full p-7 transition hover:-translate-y-1 hover:border-brand/40 hover:elev-2">
+                <span className="font-display grid h-12 w-12 place-items-center rounded-xl bg-[linear-gradient(135deg,var(--brand),var(--accent))] text-lg font-extrabold text-white elev-2">
                   {s.n}
                 </span>
                 <h3 className="font-display mt-5 text-xl font-bold">{s.title}</h3>
@@ -249,10 +249,10 @@ export function Faq() {
         <div className="mt-10 space-y-3">
           {FAQS.map((f, i) => (
             <Reveal key={f.q} delay={i * 0.05}>
-              <details className="card group overflow-hidden p-0 [&_summary::-webkit-details-marker]:hidden">
+              <details className="card group overflow-hidden p-0 transition hover:border-brand/40 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 text-left font-semibold transition hover:text-brand">
                   {f.q}
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-lg leading-none transition group-open:rotate-45">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-lg leading-none transition duration-[var(--dur)] [transition-timing-function:var(--ease-spring)] group-open:rotate-45 group-open:border-brand group-open:text-brand">
                     +
                   </span>
                 </summary>

@@ -39,7 +39,7 @@ export default function Templates() {
             initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.45 }}
-            className="glow-border order-2 overflow-hidden rounded-2xl border border-line ring-soft lg:order-1"
+            className="glow-border order-2 overflow-hidden rounded-2xl border border-line elev-3 ring-soft lg:order-1"
           >
             <div className="flex items-center justify-between border-b border-line bg-surface px-4 py-2.5">
               <span className="flex items-center gap-2 text-sm font-semibold">
@@ -73,8 +73,8 @@ export default function Templates() {
                   key={p.id}
                   type="button"
                   onClick={() => setActive(p.id)}
-                  className={`group relative overflow-hidden rounded-xl border p-3 text-left transition hover:-translate-y-0.5 ${
-                    on ? "border-brand" : "border-line hover:border-brand/50"
+                  className={`group relative overflow-hidden rounded-xl border p-3 text-left transition duration-[var(--dur)] [transition-timing-function:var(--ease-out-quint)] hover:-translate-y-0.5 hover:elev-2 active:scale-[0.98] ${
+                    on ? "border-brand elev-2" : "border-line hover:border-brand/50"
                   }`}
                   style={{ background: p.bg, color: p.text }}
                 >

@@ -55,7 +55,7 @@ export default async function DashboardHome() {
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map(({ shop, settings, items, news, plan }) => {
             return (
-              <article key={shop.id} className="card group overflow-hidden transition hover:-translate-y-1 hover:border-brand/50">
+              <article key={shop.id} className="card group overflow-hidden hover:-translate-y-1 hover:border-brand/50 hover:elev-3">
                 <div className="relative aspect-16/10 overflow-hidden border-b border-line">
                   <ShopPreview
                     theme={settings.theme}

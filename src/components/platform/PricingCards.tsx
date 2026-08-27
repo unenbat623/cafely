@@ -15,10 +15,10 @@ export default function PricingCards({ compact = false }: { compact?: boolean })
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
           transition={{ duration: 0.5, delay: i * 0.08 }}
-          className={`relative flex flex-col rounded-2xl border p-7 ${
+          className={`relative flex flex-col rounded-2xl border p-7 transition duration-[var(--dur)] [transition-timing-function:var(--ease-out-quint)] hover:-translate-y-1 ${
             plan.highlight
-              ? "glow-border border-brand/50 bg-[color-mix(in_oklab,var(--brand)_10%,var(--surface))] ring-soft lg:-mt-4 lg:mb-[-1rem]"
-              : "card"
+              ? "glow-border border-brand/50 bg-[color-mix(in_oklab,var(--brand)_10%,var(--surface))] elev-3 ring-soft lg:-mt-4 lg:mb-[-1rem]"
+              : "card hover:border-brand/40 hover:elev-2"
           }`}
         >
           {plan.highlight ? (
@@ -31,7 +31,7 @@ export default function PricingCards({ compact = false }: { compact?: boolean })
           <p className="mt-1.5 text-sm muted-text">{plan.tagline}</p>
 
           <div className="mt-6 flex items-end gap-2">
-            <span className="font-display text-4xl font-extrabold">{plan.priceLabel}</span>
+            <span className="font-display text-4xl font-extrabold tabular-nums tracking-tight">{plan.priceLabel}</span>
             <span className="pb-1.5 text-sm muted-text">/ {plan.period}</span>
           </div>
 

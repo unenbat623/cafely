@@ -69,14 +69,14 @@ export default function QrMenuView({
                 width={72}
                 height={72}
                 unoptimized
-                className="h-18 w-18 rounded-full object-cover ring-2 ring-brand/50"
+                className="h-18 w-18 rounded-full object-cover ring-2 ring-brand/50 elev-2"
               />
             ) : (
-              <span className="grid h-16 w-16 place-items-center rounded-full bg-brand text-2xl font-bold text-brand-fg font-display">
+              <span className="font-display grid h-16 w-16 place-items-center rounded-full bg-[linear-gradient(140deg,var(--brand),var(--accent))] text-2xl font-bold text-brand-fg elev-2">
                 {site.brand.name.slice(0, 1)}
               </span>
             )}
-            <h1 className="font-display mt-4 text-3xl font-bold sm:text-4xl">
+            <h1 className="font-display mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
               {pick(lang, site.brand.name, site.brand.nameEn)}
             </h1>
             <p className="mt-2 text-sm muted-text">{pick(lang, site.brand.tagline, site.brand.taglineEn)}</p>

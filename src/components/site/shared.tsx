@@ -40,11 +40,21 @@ export function SectionHead({
   return (
     <div className={center ? "text-center max-w-2xl mx-auto" : "max-w-2xl"}>
       {eyebrow ? (
-        <span className="inline-block text-xs font-semibold tracking-[0.22em] uppercase text-brand mb-3">{eyebrow}</span>
+        <span
+          className={`mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-brand ${
+            center ? "justify-center" : ""
+          }`}
+        >
+          <span className="h-px w-6 bg-[linear-gradient(90deg,transparent,var(--brand))]" />
+          {eyebrow}
+          <span className="h-px w-6 bg-[linear-gradient(90deg,var(--brand),transparent)]" />
+        </span>
       ) : null}
-      <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold leading-tight text-balance">{title}</h2>
-      {sub ? <p className="muted-text mt-4 text-base sm:text-lg leading-relaxed">{sub}</p> : null}
-      <div className={`mt-6 h-px w-24 bg-brand/70 ${center ? "mx-auto" : ""}`} />
+      <h2 className="font-display text-3xl font-bold leading-[1.08] tracking-tight sm:text-4xl md:text-5xl">{title}</h2>
+      {sub ? <p className="muted-text mt-4 text-base leading-relaxed sm:text-lg">{sub}</p> : null}
+      <div
+        className={`mt-6 h-px w-24 bg-[linear-gradient(90deg,transparent,var(--brand),transparent)] ${center ? "mx-auto" : ""}`}
+      />
     </div>
   );
 }
@@ -70,7 +80,7 @@ export function SocialLinks({ social, size = 20 }: { social: SiteSettings["socia
           rel="noreferrer noopener"
           aria-label={label}
           title={label}
-          className="grid place-items-center rounded-full border border-line bg-[color-mix(in_oklab,var(--text)_7%,transparent)] p-2.5 transition hover:bg-brand hover:text-brand-fg hover:border-brand hover:-translate-y-0.5"
+          className="tap grid place-items-center rounded-full border border-line bg-[color-mix(in_oklab,var(--text)_7%,transparent)] p-2.5 transition duration-[var(--dur)] [transition-timing-function:var(--ease-out-quint)] hover:-translate-y-0.5 hover:border-brand hover:bg-brand hover:text-brand-fg hover:elev-2"
         >
           <Icon size={size} />
         </a>
@@ -84,10 +94,10 @@ export function Pill({ children, active, ...rest }: React.ButtonHTMLAttributes<H
     <button
       type="button"
       {...rest}
-      className={`shrink-0 rounded-pill border px-4 py-2 text-sm font-medium transition ${
+      className={`shrink-0 rounded-pill border px-4 py-2 text-sm font-medium transition duration-[var(--dur)] [transition-timing-function:var(--ease-out-quint)] active:scale-95 ${
         active
-          ? "bg-brand text-brand-fg border-brand shadow-[0_8px_20px_-10px_var(--brand)]"
-          : "border-line bg-[color-mix(in_oklab,var(--text)_6%,transparent)] hover:border-brand/60"
+          ? "border-brand bg-[linear-gradient(120deg,var(--brand),color-mix(in_oklab,var(--accent)_65%,var(--brand)))] text-brand-fg elev-2"
+          : "border-line bg-[color-mix(in_oklab,var(--text)_6%,transparent)] hover:border-brand/60 hover:text-brand"
       }`}
     >
       {children}

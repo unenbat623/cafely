@@ -62,10 +62,11 @@ export default function Hero() {
           </p>
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/register" className="btn btn-gradient !px-7 !py-3.5 text-base">
-              Үнэгүй эхлэх <ArrowRight size={18} />
+            <Link href="/register" className="btn btn-gradient group !px-7 !py-3.5 text-base active:scale-[0.97]">
+              Үнэгүй эхлэх{" "}
+              <ArrowRight size={18} className="transition-transform duration-[var(--dur)] group-hover:translate-x-1" />
             </Link>
-            <Link href="/s/aroma" className="btn btn-ghost !px-7 !py-3.5 text-base">
+            <Link href="/s/aroma" className="btn btn-ghost !px-7 !py-3.5 text-base active:scale-[0.97]">
               <Play size={16} /> Жишээ сайт үзэх
             </Link>
           </div>
@@ -83,14 +84,15 @@ export default function Hero() {
           <div className="absolute -inset-x-10 -top-10 bottom-0 -z-10 rounded-[3rem] bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_oklab,var(--brand)_35%,transparent),transparent_70%)]" />
 
           {/* Хөтчийн хүрээ */}
-          <div className="glow-border overflow-hidden rounded-2xl border border-line bg-surface ring-soft">
+          <div className="glow-border overflow-hidden rounded-2xl border border-line bg-surface elev-3 ring-soft">
             <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
               <span className="flex gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
                 <span className="h-2.5 w-2.5 rounded-full bg-yellow-400/70" />
                 <span className="h-2.5 w-2.5 rounded-full bg-green-400/70" />
               </span>
-              <span className="mx-auto flex items-center gap-2 rounded-md bg-[color-mix(in_oklab,var(--text)_7%,transparent)] px-3 py-1 text-[11px] muted-text">
+              <span className="mx-auto flex items-center gap-1.5 rounded-md bg-[color-mix(in_oklab,var(--text)_7%,transparent)] px-3 py-1 text-[11px] muted-text">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
                 cafely.mn/s/aroma
               </span>
               <span className="hidden rounded-pill border border-line px-2.5 py-1 text-[10px] font-semibold sm:block">
@@ -115,7 +117,8 @@ export default function Hero() {
           </div>
 
           {/* Утасны хүрээ */}
-          <div className="absolute -bottom-8 -right-2 hidden w-44 rounded-[1.6rem] border-4 border-[color-mix(in_oklab,var(--text)_16%,var(--bg))] bg-surface shadow-2xl sm:block lg:-right-10 lg:w-52">
+          <div className="absolute -bottom-8 -right-2 hidden w-44 rounded-[1.6rem] border-4 border-[color-mix(in_oklab,var(--text)_16%,var(--bg))] bg-surface elev-3 sm:block lg:-right-10 lg:w-52">
+            <span className="absolute left-1/2 top-1.5 z-10 h-1 w-10 -translate-x-1/2 rounded-full bg-[color-mix(in_oklab,var(--text)_28%,transparent)]" />
             <div className="relative aspect-9/19 overflow-hidden rounded-[1.2rem]">
               <AnimatePresence mode="wait">
                 <motion.div

@@ -7,6 +7,7 @@ import { ArrowRight, Clock, ExternalLink, Mail, MapPin, Navigation, Phone, X } f
 import type { MenuItem, SiteSettings } from "@/lib/types";
 import { DAYS, dict, type Lang, pick } from "@/lib/i18n";
 import { formatPrice, mapEmbedUrl, mapsDirectionsUrl, openState, telHref } from "@/lib/utils";
+import { glyphFor } from "@/lib/glyph";
 import { Reveal, SectionHead } from "./shared";
 
 /* ---------------------------------------------------------- Онцлогууд */
@@ -42,8 +43,8 @@ export function About({ site, lang }: { site: SiteSettings; lang: Lang }) {
             {site.about.image ? (
               <Image src={site.about.image} alt={site.about.title} fill unoptimized className="object-cover" />
             ) : (
-              <div className="absolute inset-0 grid place-items-center bg-[color-mix(in_oklab,var(--brand)_16%,var(--surface))]">
-                <span className="text-7xl opacity-30">🏠</span>
+              <div className="art card-q absolute inset-0">
+                <span className="art-glyph">🏠</span>
               </div>
             )}
           </div>
@@ -94,7 +95,7 @@ export function Featured({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-60px" }}
               transition={{ duration: 0.5, delay: i * 0.06 }}
-              className="card group w-[78vw] shrink-0 snap-center overflow-hidden sm:w-[46vw] lg:w-auto"
+              className="card card-q sheen group w-[78vw] shrink-0 snap-center overflow-hidden transition hover:-translate-y-1 hover:border-brand/45 hover:elev-3 sm:w-[46vw] lg:w-auto"
             >
               <div className="relative aspect-16/11 overflow-hidden">
                 {it.image ? (
@@ -103,11 +104,13 @@ export function Featured({
                     alt={it.name}
                     fill
                     unoptimized
-                    className="object-cover transition duration-500 group-hover:scale-105"
+                    className="object-cover transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-[1.07]"
                   />
                 ) : (
-                  <div className="absolute inset-0 grid place-items-center bg-[color-mix(in_oklab,var(--brand)_14%,var(--surface))]">
-                    <span className="text-5xl opacity-35">☕</span>
+                  <div className="art absolute inset-0">
+                    <span className="art-glyph transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-110">
+                      {glyphFor(it.name, it.tags)}
+                    </span>
                   </div>
                 )}
               </div>
@@ -118,7 +121,7 @@ export function Featured({
                     {pick(lang, it.description, it.descriptionEn)}
                   </p>
                 ) : null}
-                <p className="mt-4 text-lg font-bold text-brand">{formatPrice(it.price, currency)}</p>
+                <p className="mt-4 text-lg font-bold tabular-nums text-brand">{formatPrice(it.price, currency)}</p>
               </div>
             </motion.article>
           ))}
@@ -158,7 +161,7 @@ export function Gallery({ site, lang }: { site: SiteSettings; lang: Lang }) {
                 i % 6 === 0 ? "row-span-2 aspect-1/2" : "aspect-square"
               }`}
             >
-              <Image src={g.url} alt={g.caption || ""} fill unoptimized className="object-cover transition duration-500 group-hover:scale-110" />
+              <Image src={g.url} alt={g.caption || ""} fill unoptimized className="object-cover transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-110" />
               {g.caption ? (
                 <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 text-left text-xs text-white opacity-0 transition group-hover:opacity-100">
                   {g.caption}
