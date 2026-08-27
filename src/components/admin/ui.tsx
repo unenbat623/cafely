@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { Check, ImagePlus, Loader2, Save, Trash2, Upload, X } from "lucide-react";
+import { Camera, Check, ImagePlus, Link2, Loader2, Save, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { uploadImage } from "@/actions/media";
+import { importImageFromUrl, uploadImage } from "@/actions/media";
+import { prepareImage, prettyBytes } from "@/lib/imageCompress";
 import { useShopSlug } from "./ShopProvider";
 import type { MediaFile } from "@/lib/types";
 
@@ -215,56 +216,153 @@ export function ImagePicker({
   onChange,
   label = "Зураг",
   aspect = "aspect-16/9",
+  round = false,
+  hint,
 }: {
   value: string;
   onChange: (url: string) => void;
   label?: string;
   aspect?: string;
+  round?: boolean;
+  hint?: string;
 }) {
   const slug = useShopSlug();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const camRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState("");
   const [libOpen, setLibOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [urlOpen, setUrlOpen] = useState(false);
+  const [url, setUrl] = useState("");
 
-  const upload = async (file: File) => {
-    setBusy(true);
+  const send = async (file: File) => {
+    setBusy("Бэлдэж байна...");
+    const prepared = await prepareImage(file);
+    if (!prepared.converted && prepared.reason === "decode") {
+      setBusy("");
+      toast.error(
+        /heic|heif/i.test(file.type + file.name)
+          ? "iPhone-ийн HEIC зургийг энэ хөтөч уншиж чадсангүй. Утасны Тохиргоо → Камер → Формат → «Most Compatible» болгоод дахин оролдоно уу."
+          : "Энэ файлыг зураг болгож уншиж чадсангүй",
+      );
+      return;
+    }
+
+    setBusy(`Байршуулж байна · ${prettyBytes(prepared.file.size)}`);
     const fd = new FormData();
     fd.set("shopSlug", slug);
-    fd.set("file", file);
+    fd.set("file", prepared.file);
     const res = await uploadImage(fd);
-    setBusy(false);
+    setBusy("");
+
     if (res.ok) {
       onChange(res.file.url);
-      toast.success("Зураг байршлаа");
+      toast.success(
+        prepared.converted
+          ? `Зураг байршлаа · ${prettyBytes(file.size)} → ${prettyBytes(prepared.file.size)}`
+          : "Зураг байршлаа",
+      );
     } else {
       toast.error(res.error);
     }
   };
 
+  const fromUrl = async () => {
+    if (!url.trim()) return;
+    setBusy("Татаж байна...");
+    const res = await importImageFromUrl(slug, url);
+    setBusy("");
+    if (res.ok) {
+      onChange(res.file.url);
+      setUrl("");
+      setUrlOpen(false);
+      toast.success("Холбоосоос татаж хадгаллаа");
+    } else {
+      toast.error(res.error);
+    }
+  };
+
+  const pickFirstImage = (files: FileList | File[] | null | undefined) => {
+    const list = files ? Array.from(files) : [];
+    const img = list.find((f) => f.type.startsWith("image/")) ?? list[0];
+    if (img) send(img);
+  };
+
   return (
     <div>
       <span className="mb-1.5 block text-sm font-medium">{label}</span>
-      <div className={`relative ${aspect} overflow-hidden rounded-[calc(var(--radius)*0.6)] border border-line bg-[color-mix(in_oklab,var(--text)_5%,transparent)]`}>
+
+      <div
+        tabIndex={0}
+        onPaste={(e) => {
+          const files = Array.from(e.clipboardData?.files ?? []);
+          if (files.length) {
+            e.preventDefault();
+            pickFirstImage(files);
+            return;
+          }
+          const text = e.clipboardData?.getData("text")?.trim();
+          if (text && /^https?:\/\//i.test(text)) {
+            e.preventDefault();
+            setUrl(text);
+            setUrlOpen(true);
+          }
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          pickFirstImage(e.dataTransfer?.files);
+        }}
+        className={`relative ${aspect} ${round ? "mx-auto max-w-40 rounded-full" : "rounded-[calc(var(--radius)*0.6)]"} overflow-hidden border-2 border-dashed outline-none transition ${
+          dragging ? "border-brand bg-[color-mix(in_oklab,var(--brand)_14%,transparent)]" : "border-line bg-[color-mix(in_oklab,var(--text)_5%,transparent)]"
+        } focus-visible:border-brand`}
+      >
         {value ? (
           <Image src={value} alt="" fill unoptimized className="object-cover" />
         ) : (
-          <span className="absolute inset-0 grid place-items-center muted-text">
-            <ImagePlus size={28} />
+          <span className="absolute inset-0 grid place-items-center px-3 text-center muted-text">
+            <span>
+              <ImagePlus size={26} className="mx-auto" />
+              <span className="mt-1.5 block text-[11px] leading-tight">
+                Чирж хаях · Ctrl+V буулгах
+              </span>
+            </span>
           </span>
         )}
+
         {busy ? (
-          <span className="absolute inset-0 grid place-items-center bg-black/50">
-            <Loader2 className="animate-spin text-white" />
+          <span className="absolute inset-0 grid place-items-center gap-2 bg-black/60 text-center text-xs font-medium text-white">
+            <span>
+              <Loader2 className="mx-auto animate-spin" size={20} />
+              <span className="mt-2 block">{busy}</span>
+            </span>
+          </span>
+        ) : null}
+
+        {dragging ? (
+          <span className="pointer-events-none absolute inset-0 grid place-items-center bg-brand/25 text-sm font-semibold">
+            Энд тавь
           </span>
         ) : null}
       </div>
 
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={() => inputRef.current?.click()} className="btn btn-ghost !px-3 !py-2 text-xs">
-          <Upload size={14} /> Байршуулах
+        <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-ghost !px-3 !py-2 text-xs">
+          <Upload size={14} /> Компьютерээс
+        </button>
+        <button type="button" onClick={() => camRef.current?.click()} className="btn btn-ghost !px-3 !py-2 text-xs sm:hidden">
+          <Camera size={14} /> Зураг авах
         </button>
         <button type="button" onClick={() => setLibOpen(true)} className="btn btn-ghost !px-3 !py-2 text-xs">
           <ImagePlus size={14} /> Сангаас
+        </button>
+        <button type="button" onClick={() => setUrlOpen((v) => !v)} className="btn btn-ghost !px-3 !py-2 text-xs">
+          <Link2 size={14} /> Холбоосоор
         </button>
         {value ? (
           <button type="button" onClick={() => onChange("")} className="btn btn-ghost !px-3 !py-2 text-xs text-red-400">
@@ -273,29 +371,57 @@ export function ImagePicker({
         ) : null}
       </div>
 
-      <input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="эсвэл зургийн URL"
-        className="field mt-2 text-xs"
-      />
+      {urlOpen ? (
+        <div className="mt-2 flex gap-2">
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                fromUrl();
+              }
+            }}
+            placeholder="https://... зургийн холбоос"
+            className="field text-xs"
+            autoFocus
+          />
+          <button type="button" onClick={fromUrl} disabled={!url.trim() || !!busy} className="btn btn-primary !px-4 !py-2 text-xs disabled:opacity-50">
+            Татах
+          </button>
+        </div>
+      ) : null}
+
+      <p className="mt-1.5 text-xs muted-text">
+        {hint ?? "JPG, PNG, WEBP, GIF, SVG, AVIF · автоматаар шахагдана"}
+      </p>
 
       <input
-        ref={inputRef}
+        ref={fileRef}
         type="file"
         accept="image/*"
         hidden
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) upload(f);
+          pickFirstImage(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={camRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          pickFirstImage(e.target.files);
           e.target.value = "";
         }}
       />
 
       {libOpen ? (
         <MediaLibrary
-          onPick={(url) => {
-            onChange(url);
+          onPick={(picked) => {
+            onChange(picked);
             setLibOpen(false);
           }}
           onClose={() => setLibOpen(false)}

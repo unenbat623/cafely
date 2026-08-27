@@ -55,13 +55,25 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
             <Input value={draft.brand.taglineEn} onChange={(e) => update((d) => void (d.brand.taglineEn = e.target.value))} />
           </Field>
         </Grid>
-        <div className="mt-4 max-w-xs">
+        <div className="mt-5 grid gap-5 sm:grid-cols-[13rem_1fr] sm:items-start">
           <ImagePicker
-            label="Лого"
+            label="Компанийн лого"
             aspect="aspect-square"
+            round
             value={draft.brand.logo}
             onChange={(v) => update((d) => void (d.brand.logo = v))}
+            hint="Дөрвөлжин зураг · PNG (тунгалаг дэвсгэртэй) эсвэл SVG тохиромжтой"
           />
+          <div className="rounded-xl border border-line p-4 text-sm muted-text">
+            <p className="font-semibold text-content">Лого хаана харагдах вэ?</p>
+            <ul className="mt-2 space-y-1.5 text-xs leading-relaxed">
+              <li>· Сайтын толгой болон QR цэсний хуудсанд</li>
+              <li>· Хөтчийн таб дээрх дүрс (favicon)</li>
+              <li>· Утсанд суулгах үеийн апп дүрс</li>
+              <li>· QR кодын голд (QR код хэсгээс сонгоно)</li>
+              <li>· Хэвлэх картан дээр</li>
+            </ul>
+          </div>
         </div>
         <div className="mt-4 max-w-xs">
           <Field label="Мөнгөн тэмдэгт">

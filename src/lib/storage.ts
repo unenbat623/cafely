@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { slugify } from "./slug";
 
 /**
  * Зургийн хадгалалт — хоёр горим:
@@ -12,15 +13,9 @@ const blobEnabled = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
 export type StoredFile = { url: string; pathname: string; size: number };
 
+/** Кирилл нэрийг ч утга хадгалсан латин файлын нэр болгоно */
 function safeBase(name: string) {
-  return (
-    name
-      .toLowerCase()
-      .replace(/\.[^.]+$/, "")
-      .replace(/[^a-z0-9-_]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 40) || "img"
-  );
+  return slugify(name.replace(/\.[^.]+$/, "")) || "img";
 }
 
 export async function saveFile(shopId: string, buffer: Buffer, ext: string, baseName: string): Promise<StoredFile> {
@@ -69,10 +64,14 @@ export async function deleteFolder(shopId: string, urls: string[]): Promise<void
 export const EXT_BY_MIME: Record<string, string> = {
   "image/png": ".png",
   "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/pjpeg": ".jpg",
   "image/webp": ".webp",
   "image/gif": ".gif",
   "image/svg+xml": ".svg",
   "image/avif": ".avif",
+  "image/bmp": ".bmp",
+  "image/x-icon": ".ico",
 };
 
 function contentTypeFor(ext: string) {

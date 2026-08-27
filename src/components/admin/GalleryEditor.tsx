@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { saveSettings } from "@/actions/shop";
 import { removeMedia, uploadImage } from "@/actions/media";
+import { prepareImage } from "@/lib/imageCompress";
 import type { MediaFile, SiteSettings } from "@/lib/types";
 import { useDraft } from "@/lib/useDraft";
 import { useShopSlug } from "./ShopProvider";
@@ -16,6 +17,7 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
   const { draft, update, dirty, commit } = useDraft<SiteSettings>(site);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
   const [, start] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -31,19 +33,23 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
 
   const uploadMany = async (files: FileList) => {
     setBusy(true);
+    const list = Array.from(files).slice(0, 30);
     let added = 0;
-    for (const file of Array.from(files).slice(0, 20)) {
+    for (const [i, file] of list.entries()) {
+      setProgress(`${i + 1}/${list.length}`);
+      const prepared = await prepareImage(file);
       const fd = new FormData();
       fd.set("shopSlug", slug);
-      fd.set("file", file);
+      fd.set("file", prepared.file);
       const res = await uploadImage(fd);
       if (res.ok) {
         update((d) => void d.gallery.push({ url: res.file.url, caption: "" }));
         added++;
       } else {
-        toast.error(res.error);
+        toast.error(`${file.name}: ${res.error}`);
       }
     }
+    setProgress("");
     setBusy(false);
     if (added) toast.success(`${added} зураг нэмэгдлээ. Хадгалахаа мартуузай.`);
   };
@@ -64,7 +70,7 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} disabled={busy} className="btn btn-primary !py-2.5 text-sm">
-            {busy ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} Олноор нь байршуулах
+            {busy ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} {busy ? `Байршуулж байна ${progress}` : "Олноор нь байршуулах"}
           </button>
           <button type="button" onClick={() => setAdding(true)} className="btn btn-ghost !py-2.5 text-sm">
             <Plus size={15} /> Нэг зураг
