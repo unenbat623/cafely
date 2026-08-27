@@ -19,6 +19,8 @@ export type Args = Array<string | number | null>;
 type Driver = {
   all: (sql: string, args: Args) => Promise<Row[]>;
   run: (sql: string, args: Args) => Promise<void>;
+  /** Олон мэдэгдлийг нэг удаагийн хандалтаар (cold start-ыг хурдасгана) */
+  runMany: (statements: string[]) => Promise<void>;
   kind: "sqlite" | "turso";
 };
 
@@ -47,6 +49,9 @@ async function createTursoDriver(url: string, authToken?: string): Promise<Drive
     async run(sql, args) {
       await client.execute({ sql, args });
     },
+    async runMany(statements) {
+      await client.batch(statements, "write");
+    },
   };
 }
 
@@ -65,6 +70,9 @@ async function createSqliteDriver(file: string): Promise<Driver> {
     async run(sql, args) {
       db.prepare(sql).run(...args);
     },
+    async runMany(statements) {
+      for (const sql of statements) db.exec(sql);
+    },
   };
 }
 
@@ -77,7 +85,7 @@ async function init(): Promise<Driver> {
           (url ? url.replace(/^file:/, "") : process.env.DATABASE_FILE) || path.join(process.cwd(), "data", "app.db"),
         );
 
-  for (const stmt of SCHEMA) await driver.run(stmt, []);
+  await driver.runMany(SCHEMA);
   await seedDemo(driver);
   return driver;
 }
