@@ -16,11 +16,13 @@ export default function QrMenuView({
   categories,
   items,
   slug,
+  table = "",
 }: {
   site: SiteSettings;
   categories: Category[];
   items: MenuItem[];
   slug: string;
+  table?: string;
 }) {
   const [lang, changeLang] = useLang();
   const [layout, setLayout] = useState<"grid" | "list">(site.theme.menuLayout === "grid" ? "grid" : "list");
@@ -80,14 +82,21 @@ export default function QrMenuView({
               {pick(lang, site.brand.name, site.brand.nameEn)}
             </h1>
             <p className="mt-2 text-sm muted-text">{pick(lang, site.brand.tagline, site.brand.taglineEn)}</p>
-            <span
-              className={`mt-4 inline-flex items-center gap-2 rounded-pill px-3.5 py-1.5 text-xs font-semibold ${
-                status.open ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
-              {status.label}
-            </span>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <span
+                className={`inline-flex items-center gap-2 rounded-pill px-3.5 py-1.5 text-xs font-semibold ${
+                  status.open ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
+                {status.label}
+              </span>
+              {table ? (
+                <span className="inline-flex items-center gap-1.5 rounded-pill bg-brand px-3.5 py-1.5 text-xs font-bold text-brand-fg">
+                  {lang === "en" ? "Table" : "Ширээ"} {table}
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
       </header>

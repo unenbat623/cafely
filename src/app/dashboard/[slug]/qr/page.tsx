@@ -9,5 +9,13 @@ export default async function QrPage({ params }: { params: Promise<{ slug: strin
   const { slug } = await params;
   const shop = (await getShopBySlug(slug))!;
   const s = await readSettings(shop.id);
-  return <QrStudio slug={slug} brandName={s.brand.name} tagline={s.brand.tagline} primary={s.theme.primary} />;
+  return (
+    <QrStudio
+      slug={slug}
+      brandName={s.brand.name}
+      tagline={s.brand.tagline}
+      primary={s.theme.primary}
+      logoUrl={s.brand.logo}
+    />
+  );
 }
