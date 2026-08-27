@@ -25,11 +25,11 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
 
   const checklist = [
     { done: !!s.brand.logo, label: "Лого нэмэх", href: `/dashboard/${slug}/content` },
-    { done: !!s.hero.image, label: "Нүүр зураг оруулах", href: `/dashboard/${slug}/content` },
+    { done: !!s.hero.image && !s.hero.image.startsWith("/demo/"), label: "Нүүр зураг оруулах", href: `/dashboard/${slug}/content` },
     { done: !!s.contact.phone, label: "Утасны дугаар тохируулах", href: `/dashboard/${slug}/contact` },
     { done: !!(s.contact.lat && s.contact.lng), label: "Google Maps байршил", href: `/dashboard/${slug}/contact` },
-    { done: items.some((i) => i.image), label: "Цэсэнд зураг нэмэх", href: `/dashboard/${slug}/menu` },
-    { done: s.gallery.length > 0, label: "Зургийн цомог үүсгэх", href: `/dashboard/${slug}/gallery` },
+    { done: items.some((i) => i.image && !i.image.startsWith("/demo/")), label: "Цэсэнд өөрийн зургаа оруулах", href: `/dashboard/${slug}/menu` },
+    { done: s.gallery.some((g) => !g.url.startsWith("/demo/")), label: "Зургийн цомог үүсгэх", href: `/dashboard/${slug}/gallery` },
     { done: !!(s.social.facebook || s.social.instagram), label: "Сошиал холбоос", href: `/dashboard/${slug}/contact` },
   ];
   const doneCount = checklist.filter((c) => c.done).length;

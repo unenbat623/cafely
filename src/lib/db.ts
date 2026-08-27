@@ -236,6 +236,9 @@ async function seedDemo(d: Driver) {
   const settings = structuredClone(DEFAULT_SITE);
   settings.brand.name = "Aroma Coffee & Kitchen";
   settings.theme = { ...settings.theme, ...pickPreset(PRESETS[0]) };
+  settings.hero.image = "/demo/hero.jpg";
+  settings.about.image = "/demo/about.jpg";
+  settings.gallery = DEMO_GALLERY;
 
   await d.run(
     "INSERT INTO shops (id, slug, owner_id, name, plan, status, settings, created_at, updated_at) VALUES (?, 'aroma', ?, ?, 'pro', 'active', ?, ?, ?)",
@@ -261,23 +264,44 @@ const SEED_CATEGORIES: Array<[string, string, string, string, number]> = [
   ["dessert", "Амттан", "Dessert", "🍰", 5],
 ];
 
-const SEED_ITEMS: Array<[string, string, string, string, string, number, number, string, number, number]> = [
-  ["coffee", "Эспрессо", "Espresso", "Давхар шот, 100% арабика", "Double shot, 100% arabica", 4500, 0, '["popular","hot"]', 1, 1],
-  ["coffee", "Американо", "Americano", "Халуун ус нэмсэн эспрессо", "Espresso with hot water", 5000, 0, '["hot"]', 0, 2],
-  ["coffee", "Капучино", "Cappuccino", "Зөөлөн хөөс, шинэхэн сүү", "Silky foam, fresh milk", 7500, 0, '["popular"]', 1, 3],
-  ["coffee", "Латте", "Latte", "Латте арт бүхий сонгодог амт", "Classic with latte art", 8000, 0, "[]", 0, 4],
-  ["coffee", "Карамель Макиато", "Caramel Macchiato", "Ванилин, карамель сироп", "Vanilla & caramel syrup", 9500, 11000, '["new"]', 1, 5],
-  ["coffee", "Айс Латте", "Iced Latte", "Мөстэй, зуны амтат", "Chilled, summer favourite", 8500, 0, '["cold"]', 0, 6],
-  ["tea", "Матча Латте", "Matcha Latte", "Японы церемони зэрэглэлийн матча", "Ceremonial grade matcha", 9000, 0, '["vegan"]', 0, 1],
-  ["tea", "Сүүтэй цай", "Milk Tea", "Монгол сүүтэй цай", "Traditional Mongolian milk tea", 3500, 0, '["hot"]', 0, 2],
-  ["breakfast", "Авокадо тост", "Avocado Toast", "Хөрсөн талх, авокадо, шарсан өндөг", "Sourdough, avocado, poached egg", 16500, 0, '["popular"]', 1, 1],
-  ["breakfast", "Панкейк", "Pancakes", "Зөгийн бал, улаан жимс", "Honey & berries", 14000, 0, "[]", 0, 2],
-  ["main", "Карбонара", "Carbonara", "Бекон, пармезан, өндөгний шар", "Bacon, parmesan, egg yolk", 24000, 0, "[]", 0, 1],
-  ["main", "Цезарь салат", "Caesar Salad", "Шарсан тахианы мах, croutons", "Grilled chicken, croutons", 19000, 0, "[]", 0, 2],
-  ["main", "Ароома бургер", "Aroma Burger", "Ангус үхрийн мах, чеддар", "Angus beef, cheddar", 26000, 0, '["spicy"]', 1, 3],
-  ["dessert", "Чизкейк", "Cheesecake", "Нью-Йорк маягийн", "New York style", 11000, 0, "[]", 0, 1],
-  ["dessert", "Тирамису", "Tiramisu", "Маскарпоне, эспрессо", "Mascarpone & espresso", 12000, 0, '["popular"]', 0, 2],
-  ["dessert", "Круассан", "Croissant", "Франц маягийн, өдөр бүр шинэ", "French style, baked daily", 6500, 0, "[]", 0, 3],
+type SeedItem = {
+  cat: string;
+  name: string;
+  nameEn: string;
+  desc: string;
+  descEn: string;
+  price: number;
+  oldPrice: number;
+  image: string;
+  tags: string;
+  featured: number;
+  sort: number;
+};
+
+/** Зургууд public/demo/ дотор — Openverse-ээс сонгосон CC0 / олон нийтийн эзэмшлийн гэрэл зураг */
+const SEED_ITEMS: SeedItem[] = [
+  { cat: "coffee", name: "Эспрессо", nameEn: "Espresso", desc: "Давхар шот, 100% арабика", descEn: "Double shot, 100% arabica", price: 4500, oldPrice: 0, image: "/demo/espresso.jpg", tags: '["popular","hot"]', featured: 1, sort: 1 },
+  { cat: "coffee", name: "Американо", nameEn: "Americano", desc: "Халуун ус нэмсэн эспрессо", descEn: "Espresso with hot water", price: 5000, oldPrice: 0, image: "/demo/americano.jpg", tags: '["hot"]', featured: 0, sort: 2 },
+  { cat: "coffee", name: "Капучино", nameEn: "Cappuccino", desc: "Зөөлөн хөөс, шинэхэн сүү", descEn: "Silky foam, fresh milk", price: 7500, oldPrice: 0, image: "/demo/cappuccino.jpg", tags: '["popular"]', featured: 1, sort: 3 },
+  { cat: "coffee", name: "Латте", nameEn: "Latte", desc: "Латте арт бүхий сонгодог амт", descEn: "Classic with latte art", price: 8000, oldPrice: 0, image: "/demo/latte.jpg", tags: "[]", featured: 0, sort: 4 },
+  { cat: "coffee", name: "Карамель Макиато", nameEn: "Caramel Macchiato", desc: "Ванилин, карамель сироп", descEn: "Vanilla & caramel syrup", price: 9500, oldPrice: 11000, image: "/demo/caramel.jpg", tags: '["new"]', featured: 1, sort: 5 },
+  { cat: "coffee", name: "Айс Латте", nameEn: "Iced Latte", desc: "Мөстэй, зуны амтат", descEn: "Chilled, summer favourite", price: 8500, oldPrice: 0, image: "/demo/iced-latte.jpg", tags: '["cold"]', featured: 0, sort: 6 },
+  { cat: "tea", name: "Матча Латте", nameEn: "Matcha Latte", desc: "Японы церемони зэрэглэлийн матча", descEn: "Ceremonial grade matcha", price: 9000, oldPrice: 0, image: "/demo/matcha.jpg", tags: '["vegan"]', featured: 0, sort: 1 },
+  { cat: "tea", name: "Сүүтэй цай", nameEn: "Milk Tea", desc: "Монгол сүүтэй цай", descEn: "Traditional Mongolian milk tea", price: 3500, oldPrice: 0, image: "/demo/milk-tea.jpg", tags: '["hot"]', featured: 0, sort: 2 },
+  { cat: "breakfast", name: "Авокадо тост", nameEn: "Avocado Toast", desc: "Хөрсөн талх, авокадо, шарсан өндөг", descEn: "Sourdough, avocado, poached egg", price: 16500, oldPrice: 0, image: "/demo/avocado.jpg", tags: '["popular"]', featured: 1, sort: 1 },
+  { cat: "breakfast", name: "Панкейк", nameEn: "Pancakes", desc: "Зөгийн бал, улаан жимс", descEn: "Honey & berries", price: 14000, oldPrice: 0, image: "/demo/pancake.jpg", tags: "[]", featured: 0, sort: 2 },
+  { cat: "main", name: "Карбонара", nameEn: "Carbonara", desc: "Бекон, пармезан, өндөгний шар", descEn: "Bacon, parmesan, egg yolk", price: 24000, oldPrice: 0, image: "/demo/carbonara.jpg", tags: "[]", featured: 0, sort: 1 },
+  { cat: "main", name: "Цезарь салат", nameEn: "Caesar Salad", desc: "Шарсан тахианы мах, croutons", descEn: "Grilled chicken, croutons", price: 19000, oldPrice: 0, image: "/demo/caesar.jpg", tags: "[]", featured: 0, sort: 2 },
+  { cat: "main", name: "Ароома бургер", nameEn: "Aroma Burger", desc: "Ангус үхрийн мах, чеддар, шарсан төмс", descEn: "Angus beef, cheddar, fries", price: 26000, oldPrice: 0, image: "/demo/burger.jpg", tags: '["spicy"]', featured: 1, sort: 3 },
+  { cat: "dessert", name: "Чизкейк", nameEn: "Cheesecake", desc: "Улаан жимсний соустай", descEn: "With berry coulis", price: 11000, oldPrice: 0, image: "/demo/cheesecake.jpg", tags: "[]", featured: 0, sort: 1 },
+  { cat: "dessert", name: "Тирамису", nameEn: "Tiramisu", desc: "Маскарпоне, эспрессо", descEn: "Mascarpone & espresso", price: 12000, oldPrice: 0, image: "/demo/tiramisu.jpg", tags: '["popular"]', featured: 0, sort: 2 },
+  { cat: "dessert", name: "Круассан", nameEn: "Croissant", desc: "Франц маягийн, өдөр бүр шинэ", descEn: "French style, baked daily", price: 6500, oldPrice: 0, image: "/demo/croissant.jpg", tags: "[]", featured: 0, sort: 3 },
+];
+
+export const DEMO_GALLERY = [
+  { url: "/demo/gallery-1.jpg", caption: "Өөрсдийн шарлагын газар" },
+  { url: "/demo/gallery-2.jpg", caption: "Өдөр бүр шинэхэн боов" },
+  { url: "/demo/gallery-3.jpg", caption: "Бариста нарын булан" },
 ];
 
 async function seedMenuWith(d: Driver, shopId: string) {
@@ -289,11 +313,11 @@ async function seedMenuWith(d: Driver, shopId: string) {
       [ids[key], shopId, name, nameEn, icon, sort],
     );
   }
-  for (const [key, name, nameEn, desc, descEn, price, oldPrice, tags, featured, sort] of SEED_ITEMS) {
+  for (const it of SEED_ITEMS) {
     await d.run(
       `INSERT INTO items (id, shop_id, category_id, name, name_en, description, description_en, price, old_price, image, tags, featured, available, sort)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, 1, ?)`,
-      [newId("i-"), shopId, ids[key], name, nameEn, desc, descEn, price, oldPrice, tags, featured, sort],
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      [newId("i-"), shopId, ids[it.cat], it.name, it.nameEn, it.desc, it.descEn, it.price, it.oldPrice, it.image, it.tags, it.featured, it.sort],
     );
   }
 }

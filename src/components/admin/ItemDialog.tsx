@@ -97,7 +97,13 @@ export default function ItemDialog({
           </Field>
         </Grid>
 
-        <ImagePicker label="Зураг" value={image} onChange={setImage} aspect="aspect-16/10" />
+        <ImagePicker
+          label="Зураг"
+          value={image}
+          onChange={setImage}
+          aspect="aspect-16/10"
+          searchHint={item.nameEn || item.name}
+        />
 
         <div>
           <span className="mb-2 block text-sm font-medium">Шошго</span>

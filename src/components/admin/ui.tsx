@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { Camera, Check, ImagePlus, Link2, Loader2, Save, Trash2, Upload, X } from "lucide-react";
+import { Camera, Check, ImagePlus, Link2, Loader2, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { importImageFromUrl, uploadImage } from "@/actions/media";
 import { prepareImage, prettyBytes } from "@/lib/imageCompress";
 import { useShopSlug } from "./ShopProvider";
+import StockPicker from "./StockPicker";
 import type { MediaFile } from "@/lib/types";
 
 /* --------------------------------------------------------------- Layout */
@@ -218,6 +219,7 @@ export function ImagePicker({
   aspect = "aspect-16/9",
   round = false,
   hint,
+  searchHint,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -225,12 +227,14 @@ export function ImagePicker({
   aspect?: string;
   round?: boolean;
   hint?: string;
+  searchHint?: string;
 }) {
   const slug = useShopSlug();
   const fileRef = useRef<HTMLInputElement>(null);
   const camRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState("");
   const [libOpen, setLibOpen] = useState(false);
+  const [stockOpen, setStockOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState("");
@@ -358,6 +362,9 @@ export function ImagePicker({
         <button type="button" onClick={() => camRef.current?.click()} className="btn btn-ghost !px-3 !py-2 text-xs sm:hidden">
           <Camera size={14} /> Зураг авах
         </button>
+        <button type="button" onClick={() => setStockOpen(true)} className="btn btn-ghost !px-3 !py-2 text-xs">
+          <Sparkles size={14} /> Үнэгүй зураг
+        </button>
         <button type="button" onClick={() => setLibOpen(true)} className="btn btn-ghost !px-3 !py-2 text-xs">
           <ImagePlus size={14} /> Сангаас
         </button>
@@ -417,6 +424,17 @@ export function ImagePicker({
           e.target.value = "";
         }}
       />
+
+      {stockOpen ? (
+        <StockPicker
+          initialQuery={searchHint ?? ""}
+          onPick={(picked) => {
+            onChange(picked);
+            setStockOpen(false);
+          }}
+          onClose={() => setStockOpen(false)}
+        />
+      ) : null}
 
       {libOpen ? (
         <MediaLibrary
