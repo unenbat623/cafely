@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Play, Sparkles } from "lucide-react";
 import { DEFAULT_THEME, PRESETS } from "@/lib/theme";
 import ShopPreview from "@/components/shared/ShopPreview";
+import HeroCanvas from "./HeroCanvas";
 
 const PREVIEW = {
   name: "Aroma Coffee",
@@ -34,9 +35,15 @@ export default function Hero() {
   return (
     <section className="relative overflow-hidden pb-20 pt-32 sm:pt-40">
       <div className="absolute inset-0 grid-bg" />
-      <div className="orb orb-a float-y -left-32 top-0 h-[30rem] w-[30rem]" />
-      <div className="orb orb-b float-x right-[-10rem] top-24 h-[26rem] w-[26rem] opacity-40" />
-      <div className="orb orb-c bottom-0 left-1/3 h-72 w-72 opacity-25" />
+      <div className="orb orb-a float-y -left-32 top-0 h-[30rem] w-[30rem] opacity-35" />
+      <div className="orb orb-b float-x right-[-10rem] top-24 h-[26rem] w-[26rem] opacity-25" />
+      <div className="orb orb-c bottom-0 left-1/3 h-72 w-72 opacity-20" />
+
+      {/* WebGL дэвсгэр — дэмжигдэхгүй бол дээрх CSS давхаргууд үлдэнэ */}
+      <HeroCanvas
+        colors={{ a: preset.primary, b: preset.accent }}
+        className="pointer-events-none absolute inset-x-0 top-[-6rem] h-[46rem] [mask-image:radial-gradient(70%_60%_at_50%_40%,#000_35%,transparent_78%)]"
+      />
 
       <div className="container-x relative">
         <motion.div

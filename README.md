@@ -27,6 +27,7 @@ npm run dev        # http://localhost:3000
 |---|---|
 | Framework | **Next.js 16** — App Router, Server Actions, Turbopack, middleware |
 | UI | **React 19**, **Tailwind CSS v4**, `motion`, `lucide-react`, `sonner` |
+| 3D | **three.js** — landing hero-гийн WebGL дэвсгэр (lazy, зөвхөн тэр хуудсанд) |
 | Өгөгдөл | **SQLite** — Node 24-ийн суурилуулагдсан `node:sqlite` (нэмэлт driver шаардахгүй) |
 | Хамгаалалт | scrypt hash, httpOnly session cookie, дэлгүүр бүр дээр эзэмшлийн шалгалт |
 | Валидаци | **Zod v4** |
@@ -66,6 +67,24 @@ hero-гийн загвар (том зурагтай / хоёр талт / энг
 
 `ShopPreview` компонент нь landing, dashboard карт, загвар сонголт, засварлагч
 дөрвүүлэнд ижил урьдчилан харагдацыг үзүүлдэг.
+
+## Landing-ийн WebGL дэвсгэр
+
+Нүүр хуудасны hero дээр three.js-ээр бүтсэн шингэн бөмбөрцөг эргэлдэнэ
+([HeroCanvas.tsx](src/components/platform/HeroCanvas.tsx)):
+
+- **Custom GLSL** — simplex noise-оор оройг нь хөдөлгөж, fresnel rim-ээр гэрэлтүүлнэ,
+  additive blending-тэй. Ард нь гүнзгийрсэн 900 тоосны талбар.
+- **Загварын өнгө дагана** — hero дээр ээлжлэн солигдох 12 загварын үндсэн өнгө рүү
+  бөмбөрцөг зөөлөн шилжинэ (frame бүрт `Color.lerp`).
+- **Хулганы parallax** — камер зөөлөн дагана (damped).
+- **Хэмнэлттэй** — three.js нь тусдаа chunk (эхний HTML-д ороогүй), зөвхөн энэ
+  компонент ачаалахад динамикаар татагдана. Дэлгүүрийн сайт, QR цэс, dashboard-д
+  огт ачаалагдахгүй.
+- **Аюулгүй унал** — `prefers-reduced-motion`, WebGL дэмжихгүй, context үүсэхгүй
+  тохиолдолд огт эхлэхгүй бөгөөд доорх CSS gradient давхаргууд хэвээр үлдэнэ.
+  Дэлгэцээс гарах болон таб идэвхгүй болоход render зогсоно; жижиг дэлгэцэнд
+  чанарыг (detail 24, 420 тоос, DPR 1.5) бууруулна.
 
 ## App-like UI/UX (PWA)
 
