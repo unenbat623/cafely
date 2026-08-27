@@ -1,0 +1,166 @@
+import { all, count, deepMerge, get, newId, run, seedMenu } from "./db";
+import { DEFAULT_SITE, type SiteSettings } from "./types";
+import { PRESETS } from "./theme";
+import { planById, type PlanId } from "./plans";
+import { slugify } from "./slug";
+
+export { slugify };
+
+export type Shop = {
+  id: string;
+  slug: string;
+  ownerId: string;
+  name: string;
+  plan: PlanId;
+  status: "active" | "suspended";
+  createdAt: number;
+  updatedAt: number;
+};
+
+type ShopRow = {
+  id: string; slug: string; owner_id: string; name: string; plan: string;
+  status: string; created_at: number; updated_at: number;
+};
+
+const toShop = (r: ShopRow): Shop => ({
+  id: String(r.id),
+  slug: String(r.slug),
+  ownerId: String(r.owner_id),
+  name: String(r.name),
+  plan: String(r.plan) as PlanId,
+  status: String(r.status) as Shop["status"],
+  createdAt: Number(r.created_at),
+  updatedAt: Number(r.updated_at),
+});
+
+const COLS = "id, slug, owner_id, name, plan, status, created_at, updated_at";
+
+/** Системд эзэмшигдсэн, дэлгүүрийн хаяг болгож болохгүй үгс */
+export const RESERVED_SLUGS = new Set([
+  "s", "api", "admin", "dashboard", "login", "register", "logout", "pricing", "help",
+  "about", "contact", "terms", "privacy", "www", "app", "static", "uploads", "assets",
+  "new", "settings", "account", "support", "blog", "docs", "menu", "qr", "manifest",
+]);
+
+export async function uniqueSlug(base: string): Promise<string> {
+  let slug = slugify(base) || "shop";
+  if (RESERVED_SLUGS.has(slug)) slug = `${slug}-cafe`;
+  let candidate = slug;
+  let i = 2;
+  while (await get("SELECT 1 AS x FROM shops WHERE slug = ?", [candidate])) candidate = `${slug}-${i++}`;
+  return candidate;
+}
+
+/* --------------------------------------------------------------- Query */
+
+export async function getShopBySlug(slug: string): Promise<Shop | null> {
+  const row = await get<ShopRow>(`SELECT ${COLS} FROM shops WHERE slug = ?`, [slug]);
+  return row ? toShop(row) : null;
+}
+
+export async function getShopById(id: string): Promise<Shop | null> {
+  const row = await get<ShopRow>(`SELECT ${COLS} FROM shops WHERE id = ?`, [id]);
+  return row ? toShop(row) : null;
+}
+
+export async function listShopsByOwner(ownerId: string): Promise<Shop[]> {
+  const rows = await all<ShopRow>(`SELECT ${COLS} FROM shops WHERE owner_id = ? ORDER BY created_at DESC`, [ownerId]);
+  return rows.map(toShop);
+}
+
+export async function countShops(): Promise<number> {
+  return count("SELECT COUNT(*) AS n FROM shops");
+}
+
+/* ------------------------------------------------------------ Тохиргоо */
+
+export async function readSettings(shopId: string): Promise<SiteSettings> {
+  const row = await get<{ settings: string }>("SELECT settings FROM shops WHERE id = ?", [shopId]);
+  if (!row) return DEFAULT_SITE;
+  try {
+    return deepMerge(DEFAULT_SITE, JSON.parse(String(row.settings))) as SiteSettings;
+  } catch {
+    return DEFAULT_SITE;
+  }
+}
+
+export async function writeSettings(shopId: string, settings: SiteSettings) {
+  await run("UPDATE shops SET settings = ?, name = ?, updated_at = ? WHERE id = ?", [
+    JSON.stringify(settings),
+    settings.brand.name,
+    Date.now(),
+    shopId,
+  ]);
+}
+
+/* -------------------------------------------------------------- Үүсгэх */
+
+export async function createShop(opts: {
+  ownerId: string;
+  name: string;
+  slug?: string;
+  presetId?: string;
+  phone?: string;
+  address?: string;
+  withSampleMenu?: boolean;
+}): Promise<Shop> {
+  const id = newId("s-");
+  const slug = await uniqueSlug(opts.slug || opts.name);
+  const preset = PRESETS.find((p) => p.id === opts.presetId) ?? PRESETS[0];
+
+  const settings = structuredClone(DEFAULT_SITE);
+  settings.brand.name = opts.name;
+  settings.brand.nameEn = opts.name;
+  settings.hero.title = opts.name;
+  settings.hero.titleEn = opts.name;
+  settings.about.title = "Бидний тухай";
+  settings.contact.phone = opts.phone ?? "";
+  settings.contact.address = opts.address ?? "";
+  settings.gallery = [];
+  settings.theme = {
+    ...settings.theme,
+    preset: preset.id,
+    mode: preset.mode,
+    primary: preset.primary,
+    accent: preset.accent,
+    bg: preset.bg,
+    surface: preset.surface,
+    text: preset.text,
+    muted: preset.muted,
+    headingFont: preset.headingFont,
+    bodyFont: preset.bodyFont,
+  };
+
+  await run(
+    "INSERT INTO shops (id, slug, owner_id, name, plan, status, settings, created_at, updated_at) VALUES (?, ?, ?, ?, 'free', 'active', ?, ?, ?)",
+    [id, slug, opts.ownerId, opts.name, JSON.stringify(settings), Date.now(), Date.now()],
+  );
+
+  if (opts.withSampleMenu !== false) await seedMenu(id);
+  return (await getShopById(id))!;
+}
+
+export async function deleteShop(shopId: string) {
+  const { deleteFolder } = await import("./storage");
+  const rows = await all<{ url: string }>("SELECT url FROM media WHERE shop_id = ?", [shopId]);
+  await deleteFolder(shopId, rows.map((r) => String(r.url)));
+  await run("DELETE FROM shops WHERE id = ?", [shopId]);
+}
+
+export async function renameSlug(shopId: string, slug: string): Promise<string | null> {
+  const clean = slugify(slug);
+  if (clean.length < 3) return "Хаяг дор хаяж 3 тэмдэгт байх ёстой";
+  if (RESERVED_SLUGS.has(clean)) return "Энэ хаягийг системд ашигладаг";
+  const taken = await get("SELECT id FROM shops WHERE slug = ? AND id != ?", [clean, shopId]);
+  if (taken) return "Энэ хаяг аль хэдийн эзэмшигдсэн байна";
+  await run("UPDATE shops SET slug = ?, updated_at = ? WHERE id = ?", [clean, Date.now(), shopId]);
+  return null;
+}
+
+export async function setPlan(shopId: string, plan: PlanId) {
+  await run("UPDATE shops SET plan = ?, updated_at = ? WHERE id = ?", [plan, Date.now(), shopId]);
+}
+
+export function planLimits(shop: Shop) {
+  return planById(shop.plan);
+}

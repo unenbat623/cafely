@@ -1,0 +1,241 @@
+import { all, count, get, newId, run } from "./db";
+import { deleteFile, saveFile } from "./storage";
+import type { Category, MediaFile, MenuItem, Reservation } from "./types";
+
+const s = (v: unknown) => String(v ?? "");
+const n = (v: unknown) => Number(v ?? 0);
+const b = (v: unknown) => Number(v ?? 0) === 1;
+
+type CatRow = { id: unknown; name: unknown; name_en: unknown; icon: unknown; sort: unknown; visible: unknown };
+type ItemRow = {
+  id: unknown; category_id: unknown; name: unknown; name_en: unknown; description: unknown; description_en: unknown;
+  price: unknown; old_price: unknown; image: unknown; tags: unknown; featured: unknown; available: unknown; sort: unknown;
+};
+
+const toCategory = (r: CatRow): Category => ({
+  id: s(r.id), name: s(r.name), nameEn: s(r.name_en), icon: s(r.icon), sort: n(r.sort), visible: b(r.visible),
+});
+
+const toItem = (r: ItemRow): MenuItem => ({
+  id: s(r.id),
+  categoryId: s(r.category_id),
+  name: s(r.name),
+  nameEn: s(r.name_en),
+  description: s(r.description),
+  descriptionEn: s(r.description_en),
+  price: n(r.price),
+  oldPrice: n(r.old_price),
+  image: s(r.image),
+  tags: safeTags(s(r.tags)),
+  featured: b(r.featured),
+  available: b(r.available),
+  sort: n(r.sort),
+});
+
+function safeTags(json: string): string[] {
+  try {
+    const v = JSON.parse(json);
+    return Array.isArray(v) ? v.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+/* ------------------------------------------------------------ Ангилал */
+
+export async function listCategories(shopId: string, onlyVisible = false): Promise<Category[]> {
+  const sql = `SELECT * FROM categories WHERE shop_id = ?${onlyVisible ? " AND visible = 1" : ""} ORDER BY sort, name`;
+  return (await all<CatRow>(sql, [shopId])).map(toCategory);
+}
+
+export async function upsertCategory(shopId: string, c: Category) {
+  const exists = await get("SELECT 1 AS x FROM categories WHERE id = ? AND shop_id = ?", [c.id, shopId]);
+  if (exists) {
+    await run("UPDATE categories SET name = ?, name_en = ?, icon = ?, sort = ?, visible = ? WHERE id = ? AND shop_id = ?", [
+      c.name, c.nameEn, c.icon, c.sort, c.visible ? 1 : 0, c.id, shopId,
+    ]);
+  } else {
+    await run("INSERT INTO categories (id, shop_id, name, name_en, icon, sort, visible) VALUES (?, ?, ?, ?, ?, ?, ?)", [
+      c.id || newId("c-"), shopId, c.name, c.nameEn, c.icon, c.sort, c.visible ? 1 : 0,
+    ]);
+  }
+}
+
+export async function deleteCategory(shopId: string, id: string) {
+  await run("DELETE FROM categories WHERE id = ? AND shop_id = ?", [id, shopId]);
+}
+
+export async function moveCategory(shopId: string, id: string, dir: -1 | 1) {
+  const list = await listCategories(shopId);
+  const i = list.findIndex((c) => c.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  for (const [idx, c] of list.entries()) {
+    await run("UPDATE categories SET sort = ? WHERE id = ? AND shop_id = ?", [idx + 1, c.id, shopId]);
+  }
+}
+
+/* -------------------------------------------------------------- Бараа */
+
+export async function listItems(
+  shopId: string,
+  opts: { onlyAvailable?: boolean; categoryId?: string } = {},
+): Promise<MenuItem[]> {
+  const where = ["shop_id = ?"];
+  const args: Array<string | number> = [shopId];
+  if (opts.onlyAvailable) where.push("available = 1");
+  if (opts.categoryId) {
+    where.push("category_id = ?");
+    args.push(opts.categoryId);
+  }
+  const sql = `SELECT * FROM items WHERE ${where.join(" AND ")} ORDER BY sort, name`;
+  return (await all<ItemRow>(sql, args)).map(toItem);
+}
+
+export async function listFeatured(shopId: string, limit = 6): Promise<MenuItem[]> {
+  const rows = await all<ItemRow>(
+    "SELECT * FROM items WHERE shop_id = ? AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?",
+    [shopId, limit],
+  );
+  return rows.map(toItem);
+}
+
+export async function countItems(shopId: string): Promise<number> {
+  return count("SELECT COUNT(*) AS n FROM items WHERE shop_id = ?", [shopId]);
+}
+
+export async function getItem(shopId: string, id: string): Promise<MenuItem | null> {
+  const row = await get<ItemRow>("SELECT * FROM items WHERE id = ? AND shop_id = ?", [id, shopId]);
+  return row ? toItem(row) : null;
+}
+
+export async function upsertItem(shopId: string, it: MenuItem) {
+  const exists = await get("SELECT 1 AS x FROM items WHERE id = ? AND shop_id = ?", [it.id, shopId]);
+  const tags = JSON.stringify(it.tags);
+  if (exists) {
+    await run(
+      `UPDATE items SET category_id = ?, name = ?, name_en = ?, description = ?, description_en = ?,
+       price = ?, old_price = ?, image = ?, tags = ?, featured = ?, available = ?, sort = ?
+       WHERE id = ? AND shop_id = ?`,
+      [
+        it.categoryId, it.name, it.nameEn, it.description, it.descriptionEn, it.price, it.oldPrice,
+        it.image, tags, it.featured ? 1 : 0, it.available ? 1 : 0, it.sort, it.id, shopId,
+      ],
+    );
+  } else {
+    await run(
+      `INSERT INTO items (id, shop_id, category_id, name, name_en, description, description_en, price, old_price, image, tags, featured, available, sort)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        it.id || newId("i-"), shopId, it.categoryId, it.name, it.nameEn, it.description, it.descriptionEn,
+        it.price, it.oldPrice, it.image, tags, it.featured ? 1 : 0, it.available ? 1 : 0, it.sort,
+      ],
+    );
+  }
+}
+
+export async function deleteItem(shopId: string, id: string) {
+  await run("DELETE FROM items WHERE id = ? AND shop_id = ?", [id, shopId]);
+}
+
+export async function toggleItemField(shopId: string, id: string, field: "available" | "featured") {
+  await run(`UPDATE items SET ${field} = 1 - ${field} WHERE id = ? AND shop_id = ?`, [id, shopId]);
+}
+
+export async function moveItem(shopId: string, id: string, dir: -1 | 1) {
+  const item = await getItem(shopId, id);
+  if (!item) return;
+  const siblings = await listItems(shopId, { categoryId: item.categoryId });
+  const i = siblings.findIndex((x) => x.id === id);
+  const j = i + dir;
+  if (j < 0 || j >= siblings.length) return;
+  [siblings[i], siblings[j]] = [siblings[j], siblings[i]];
+  for (const [idx, x] of siblings.entries()) {
+    await run("UPDATE items SET sort = ? WHERE id = ? AND shop_id = ?", [idx + 1, x.id, shopId]);
+  }
+}
+
+export async function nextSort(shopId: string, table: "categories" | "items", categoryId?: string): Promise<number> {
+  const row =
+    table === "items" && categoryId
+      ? await get<{ m: unknown }>("SELECT COALESCE(MAX(sort), 0) AS m FROM items WHERE shop_id = ? AND category_id = ?", [shopId, categoryId])
+      : await get<{ m: unknown }>(`SELECT COALESCE(MAX(sort), 0) AS m FROM ${table} WHERE shop_id = ?`, [shopId]);
+  return n(row?.m) + 1;
+}
+
+/* ----------------------------------------------------------- Захиалга */
+
+export async function listReservations(shopId: string): Promise<Reservation[]> {
+  const rows = await all("SELECT * FROM reservations WHERE shop_id = ? ORDER BY created_at DESC LIMIT 500", [shopId]);
+  return rows.map((r) => ({
+    id: s(r.id),
+    createdAt: n(r.created_at),
+    name: s(r.name),
+    phone: s(r.phone),
+    date: s(r.date),
+    time: s(r.time),
+    guests: n(r.guests),
+    note: s(r.note),
+    status: s(r.status) as Reservation["status"],
+  }));
+}
+
+export async function addReservation(
+  shopId: string,
+  r: Omit<Reservation, "id" | "createdAt" | "status">,
+): Promise<string> {
+  const id = newId("r-");
+  await run(
+    "INSERT INTO reservations (id, shop_id, created_at, name, phone, date, time, guests, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')",
+    [id, shopId, Date.now(), r.name, r.phone, r.date, r.time, r.guests, r.note],
+  );
+  return id;
+}
+
+export async function setReservationStatus(shopId: string, id: string, status: Reservation["status"]) {
+  await run("UPDATE reservations SET status = ? WHERE id = ? AND shop_id = ?", [status, id, shopId]);
+}
+
+export async function deleteReservation(shopId: string, id: string) {
+  await run("DELETE FROM reservations WHERE id = ? AND shop_id = ?", [id, shopId]);
+}
+
+export async function countNewReservations(shopId: string): Promise<number> {
+  return count("SELECT COUNT(*) AS n FROM reservations WHERE shop_id = ? AND status = 'new'", [shopId]);
+}
+
+/* -------------------------------------------------------------- Медиа */
+
+export async function listMedia(shopId: string): Promise<MediaFile[]> {
+  const rows = await all("SELECT * FROM media WHERE shop_id = ? ORDER BY created_at DESC LIMIT 300", [shopId]);
+  return rows.map((r) => ({
+    id: s(r.id),
+    name: s(r.pathname).split("/").pop() || s(r.id),
+    url: s(r.url),
+    size: n(r.size),
+    createdAt: n(r.created_at),
+  }));
+}
+
+export async function saveMedia(shopId: string, buffer: Buffer, ext: string, baseName: string): Promise<MediaFile> {
+  const stored = await saveFile(shopId, buffer, ext, baseName);
+  const id = newId("m-");
+  await run("INSERT INTO media (id, shop_id, url, pathname, size, created_at) VALUES (?, ?, ?, ?, ?, ?)", [
+    id, shopId, stored.url, stored.pathname, stored.size, Date.now(),
+  ]);
+  return {
+    id,
+    name: stored.pathname.split("/").pop() || id,
+    url: stored.url,
+    size: stored.size,
+    createdAt: Date.now(),
+  };
+}
+
+export async function deleteMedia(shopId: string, id: string) {
+  const row = await get<{ url: unknown; pathname: unknown }>("SELECT url, pathname FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
+  if (!row) return;
+  await deleteFile(s(row.url), s(row.pathname));
+  await run("DELETE FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
+}

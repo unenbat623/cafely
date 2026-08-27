@@ -1,0 +1,312 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { DEFAULT_SITE } from "./types";
+import { PRESETS, type Preset } from "./theme";
+
+/**
+ * Хоёр backend-тэй нэгдсэн өгөгдлийн давхарга.
+ *
+ *  · Локал хөгжүүлэлт → Node-ийн суурилуулагдсан `node:sqlite` (data/app.db)
+ *  · Production        → Turso / libSQL (HTTP, serverless-д тохирсон)
+ *
+ * SQL нь хоёуланд ижил (libSQL бол SQLite) тул нэг л хувилбар кодтой.
+ */
+
+export type Row = Record<string, unknown>;
+export type Args = Array<string | number | null>;
+
+type Driver = {
+  all: (sql: string, args: Args) => Promise<Row[]>;
+  run: (sql: string, args: Args) => Promise<void>;
+  kind: "sqlite" | "turso";
+};
+
+declare global {
+  var __cafelyDriver: Promise<Driver> | undefined;
+}
+
+/* ------------------------------------------------------------- Драйверууд */
+
+async function createTursoDriver(url: string, authToken?: string): Promise<Driver> {
+  const { createClient } = await import("@libsql/client/web");
+  const client = createClient({ url, authToken });
+
+  return {
+    kind: "turso",
+    async all(sql, args) {
+      const res = await client.execute({ sql, args });
+      return res.rows.map((row) => {
+        const obj: Row = {};
+        res.columns.forEach((col, i) => {
+          obj[col] = (row as unknown as unknown[])[i];
+        });
+        return obj;
+      });
+    },
+    async run(sql, args) {
+      await client.execute({ sql, args });
+    },
+  };
+}
+
+async function createSqliteDriver(file: string): Promise<Driver> {
+  const { DatabaseSync } = await import("node:sqlite");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec("PRAGMA journal_mode = WAL");
+  db.exec("PRAGMA foreign_keys = ON");
+
+  return {
+    kind: "sqlite",
+    async all(sql, args) {
+      return db.prepare(sql).all(...args) as Row[];
+    },
+    async run(sql, args) {
+      db.prepare(sql).run(...args);
+    },
+  };
+}
+
+async function init(): Promise<Driver> {
+  const url = process.env.TURSO_DATABASE_URL;
+  const driver =
+    url && !url.startsWith("file:")
+      ? await createTursoDriver(url, process.env.TURSO_AUTH_TOKEN)
+      : await createSqliteDriver(
+          (url ? url.replace(/^file:/, "") : process.env.DATABASE_FILE) || path.join(process.cwd(), "data", "app.db"),
+        );
+
+  for (const stmt of SCHEMA) await driver.run(stmt, []);
+  await seedDemo(driver);
+  return driver;
+}
+
+function driver(): Promise<Driver> {
+  if (!globalThis.__cafelyDriver) globalThis.__cafelyDriver = init();
+  return globalThis.__cafelyDriver;
+}
+
+/* ------------------------------------------------------------- Query API */
+
+export async function all<T = Row>(sql: string, args: Args = []): Promise<T[]> {
+  const d = await driver();
+  return (await d.all(sql, args)) as T[];
+}
+
+export async function get<T = Row>(sql: string, args: Args = []): Promise<T | undefined> {
+  const rows = await all<T>(sql, args);
+  return rows[0];
+}
+
+export async function run(sql: string, args: Args = []): Promise<void> {
+  const d = await driver();
+  await d.run(sql, args);
+}
+
+export async function count(sql: string, args: Args = []): Promise<number> {
+  const row = await get<{ n: number | bigint }>(sql, args);
+  return Number(row?.n ?? 0);
+}
+
+/* ------------------------------------------------------------- Бүтэц */
+
+const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS users (
+     id         TEXT PRIMARY KEY,
+     email      TEXT NOT NULL UNIQUE,
+     name       TEXT NOT NULL DEFAULT '',
+     phone      TEXT NOT NULL DEFAULT '',
+     salt       TEXT NOT NULL,
+     hash       TEXT NOT NULL,
+     role       TEXT NOT NULL DEFAULT 'owner',
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE TABLE IF NOT EXISTS shops (
+     id         TEXT PRIMARY KEY,
+     slug       TEXT NOT NULL UNIQUE,
+     owner_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     name       TEXT NOT NULL,
+     plan       TEXT NOT NULL DEFAULT 'free',
+     status     TEXT NOT NULL DEFAULT 'active',
+     settings   TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_shops_owner ON shops(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS categories (
+     id      TEXT PRIMARY KEY,
+     shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+     name    TEXT NOT NULL,
+     name_en TEXT NOT NULL DEFAULT '',
+     icon    TEXT NOT NULL DEFAULT '',
+     sort    INTEGER NOT NULL DEFAULT 0,
+     visible INTEGER NOT NULL DEFAULT 1
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_categories_shop ON categories(shop_id)`,
+  `CREATE TABLE IF NOT EXISTS items (
+     id             TEXT PRIMARY KEY,
+     shop_id        TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+     category_id    TEXT NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+     name           TEXT NOT NULL,
+     name_en        TEXT NOT NULL DEFAULT '',
+     description    TEXT NOT NULL DEFAULT '',
+     description_en TEXT NOT NULL DEFAULT '',
+     price          REAL NOT NULL DEFAULT 0,
+     old_price      REAL NOT NULL DEFAULT 0,
+     image          TEXT NOT NULL DEFAULT '',
+     tags           TEXT NOT NULL DEFAULT '[]',
+     featured       INTEGER NOT NULL DEFAULT 0,
+     available      INTEGER NOT NULL DEFAULT 1,
+     sort           INTEGER NOT NULL DEFAULT 0
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_items_shop ON items(shop_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id)`,
+  `CREATE TABLE IF NOT EXISTS reservations (
+     id         TEXT PRIMARY KEY,
+     shop_id    TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+     created_at INTEGER NOT NULL,
+     name       TEXT NOT NULL,
+     phone      TEXT NOT NULL,
+     date       TEXT NOT NULL DEFAULT '',
+     time       TEXT NOT NULL DEFAULT '',
+     guests     INTEGER NOT NULL DEFAULT 2,
+     note       TEXT NOT NULL DEFAULT '',
+     status     TEXT NOT NULL DEFAULT 'new'
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_reservations_shop ON reservations(shop_id)`,
+  `CREATE TABLE IF NOT EXISTS media (
+     id         TEXT PRIMARY KEY,
+     shop_id    TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+     url        TEXT NOT NULL,
+     pathname   TEXT NOT NULL,
+     size       INTEGER NOT NULL DEFAULT 0,
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_media_shop ON media(shop_id)`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+     token      TEXT PRIMARY KEY,
+     user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     expires_at INTEGER NOT NULL,
+     created_at INTEGER NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
+];
+
+/* ------------------------------------------------------------- Нууц үг */
+
+export function hashPassword(password: string, salt = crypto.randomBytes(16).toString("hex")) {
+  return { salt, hash: crypto.scryptSync(password, salt, 64).toString("hex") };
+}
+
+export function verifyPassword(password: string, salt: string, hash: string) {
+  const a = Buffer.from(crypto.scryptSync(password, salt, 64).toString("hex"));
+  const b = Buffer.from(hash);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+export const newId = (prefix: string) =>
+  prefix + crypto.randomBytes(6).toString("hex") + Date.now().toString(36).slice(-4);
+
+/* ------------------------------------------------------- Жишээ дэлгүүр */
+
+async function seedDemo(d: Driver) {
+  if (process.env.SEED_DEMO === "0") return;
+  const rows = await d.all("SELECT COUNT(*) AS n FROM users", []);
+  if (Number(rows[0]?.n ?? 0) > 0) return;
+
+  const email = process.env.DEMO_EMAIL || "demo@cafely.mn";
+  const password = process.env.DEMO_PASSWORD || "demo1234";
+  const { salt, hash } = hashPassword(password);
+  const userId = newId("u-");
+  await d.run(
+    "INSERT INTO users (id, email, name, phone, salt, hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?, 'owner', ?)",
+    [userId, email, "Жишээ эзэн", "99112233", salt, hash, Date.now()],
+  );
+
+  const shopId = newId("s-");
+  const settings = structuredClone(DEFAULT_SITE);
+  settings.brand.name = "Aroma Coffee & Kitchen";
+  settings.theme = { ...settings.theme, ...pickPreset(PRESETS[0]) };
+
+  await d.run(
+    "INSERT INTO shops (id, slug, owner_id, name, plan, status, settings, created_at, updated_at) VALUES (?, 'aroma', ?, ?, 'pro', 'active', ?, ?, ?)",
+    [shopId, userId, settings.brand.name, JSON.stringify(settings), Date.now(), Date.now()],
+  );
+
+  await seedMenuWith(d, shopId);
+  console.log(`\n  ☕  Cafely — жишээ дэлгүүр бэлэн: /s/aroma\n  👤  ${email} / ${password}\n`);
+}
+
+function pickPreset(p: Preset) {
+  return {
+    preset: p.id, mode: p.mode, primary: p.primary, accent: p.accent, bg: p.bg,
+    surface: p.surface, text: p.text, muted: p.muted, headingFont: p.headingFont, bodyFont: p.bodyFont,
+  };
+}
+
+const SEED_CATEGORIES: Array<[string, string, string, string, number]> = [
+  ["coffee", "Кофе", "Coffee", "☕", 1],
+  ["tea", "Цай & Бусад", "Tea & More", "🍵", 2],
+  ["breakfast", "Өглөөний цай", "Breakfast", "🍳", 3],
+  ["main", "Үндсэн хоол", "Main dishes", "🍝", 4],
+  ["dessert", "Амттан", "Dessert", "🍰", 5],
+];
+
+const SEED_ITEMS: Array<[string, string, string, string, string, number, number, string, number, number]> = [
+  ["coffee", "Эспрессо", "Espresso", "Давхар шот, 100% арабика", "Double shot, 100% arabica", 4500, 0, '["popular","hot"]', 1, 1],
+  ["coffee", "Американо", "Americano", "Халуун ус нэмсэн эспрессо", "Espresso with hot water", 5000, 0, '["hot"]', 0, 2],
+  ["coffee", "Капучино", "Cappuccino", "Зөөлөн хөөс, шинэхэн сүү", "Silky foam, fresh milk", 7500, 0, '["popular"]', 1, 3],
+  ["coffee", "Латте", "Latte", "Латте арт бүхий сонгодог амт", "Classic with latte art", 8000, 0, "[]", 0, 4],
+  ["coffee", "Карамель Макиато", "Caramel Macchiato", "Ванилин, карамель сироп", "Vanilla & caramel syrup", 9500, 11000, '["new"]', 1, 5],
+  ["coffee", "Айс Латте", "Iced Latte", "Мөстэй, зуны амтат", "Chilled, summer favourite", 8500, 0, '["cold"]', 0, 6],
+  ["tea", "Матча Латте", "Matcha Latte", "Японы церемони зэрэглэлийн матча", "Ceremonial grade matcha", 9000, 0, '["vegan"]', 0, 1],
+  ["tea", "Сүүтэй цай", "Milk Tea", "Монгол сүүтэй цай", "Traditional Mongolian milk tea", 3500, 0, '["hot"]', 0, 2],
+  ["breakfast", "Авокадо тост", "Avocado Toast", "Хөрсөн талх, авокадо, шарсан өндөг", "Sourdough, avocado, poached egg", 16500, 0, '["popular"]', 1, 1],
+  ["breakfast", "Панкейк", "Pancakes", "Зөгийн бал, улаан жимс", "Honey & berries", 14000, 0, "[]", 0, 2],
+  ["main", "Карбонара", "Carbonara", "Бекон, пармезан, өндөгний шар", "Bacon, parmesan, egg yolk", 24000, 0, "[]", 0, 1],
+  ["main", "Цезарь салат", "Caesar Salad", "Шарсан тахианы мах, croutons", "Grilled chicken, croutons", 19000, 0, "[]", 0, 2],
+  ["main", "Ароома бургер", "Aroma Burger", "Ангус үхрийн мах, чеддар", "Angus beef, cheddar", 26000, 0, '["spicy"]', 1, 3],
+  ["dessert", "Чизкейк", "Cheesecake", "Нью-Йорк маягийн", "New York style", 11000, 0, "[]", 0, 1],
+  ["dessert", "Тирамису", "Tiramisu", "Маскарпоне, эспрессо", "Mascarpone & espresso", 12000, 0, '["popular"]', 0, 2],
+  ["dessert", "Круассан", "Croissant", "Франц маягийн, өдөр бүр шинэ", "French style, baked daily", 6500, 0, "[]", 0, 3],
+];
+
+async function seedMenuWith(d: Driver, shopId: string) {
+  const ids: Record<string, string> = {};
+  for (const [key, name, nameEn, icon, sort] of SEED_CATEGORIES) {
+    ids[key] = newId("c-");
+    await d.run(
+      "INSERT INTO categories (id, shop_id, name, name_en, icon, sort, visible) VALUES (?, ?, ?, ?, ?, ?, 1)",
+      [ids[key], shopId, name, nameEn, icon, sort],
+    );
+  }
+  for (const [key, name, nameEn, desc, descEn, price, oldPrice, tags, featured, sort] of SEED_ITEMS) {
+    await d.run(
+      `INSERT INTO items (id, shop_id, category_id, name, name_en, description, description_en, price, old_price, image, tags, featured, available, sort)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, 1, ?)`,
+      [newId("i-"), shopId, ids[key], name, nameEn, desc, descEn, price, oldPrice, tags, featured, sort],
+    );
+  }
+}
+
+/** Шинэ дэлгүүрт анхны цэс суулгана */
+export async function seedMenu(shopId: string) {
+  await seedMenuWith(await driver(), shopId);
+}
+
+/* -------------------------------------------------------------- Туслах */
+
+type Plain = Record<string, unknown>;
+
+export function deepMerge<T>(base: T, patch: unknown): T {
+  if (patch === null || patch === undefined) return base;
+  if (Array.isArray(patch) || typeof patch !== "object" || typeof base !== "object" || base === null || Array.isArray(base)) {
+    return patch as T;
+  }
+  const out: Plain = { ...(base as Plain) };
+  for (const [k, v] of Object.entries(patch as Plain)) {
+    out[k] = k in out ? deepMerge((base as Plain)[k], v) : v;
+  }
+  return out as T;
+}
