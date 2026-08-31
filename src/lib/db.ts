@@ -78,11 +78,14 @@ async function createSqliteDriver(file: string): Promise<Driver> {
 
 async function init(): Promise<Driver> {
   const url = process.env.TURSO_DATABASE_URL;
+  const defaultFile =
+    process.env.DATABASE_FILE ||
+    (process.env.VERCEL ? "/tmp/app.db" : path.join(process.cwd(), "data", "app.db"));
   const driver =
     url && !url.startsWith("file:")
       ? await createTursoDriver(url, process.env.TURSO_AUTH_TOKEN)
       : await createSqliteDriver(
-          (url ? url.replace(/^file:/, "") : process.env.DATABASE_FILE) || path.join(process.cwd(), "data", "app.db"),
+          url ? url.replace(/^file:/, "") : defaultFile,
         );
 
   await driver.runMany(SCHEMA);
