@@ -43,7 +43,7 @@ export default function Footer() {
 
         {COLS.map((col) => (
           <div key={col.title}>
-            <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider">{col.title}</h4>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wider">{col.title}</h3>
             <ul className="space-y-2.5 text-sm">
               {col.links.map((l) => (
                 <li key={l.href + l.label}>

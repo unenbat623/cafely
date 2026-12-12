@@ -312,7 +312,7 @@ function pickPreset(p: Preset) {
   };
 }
 
-const SEED_CATEGORIES: Array<[string, string, string, string, number]> = [
+export const SEED_CATEGORIES: Array<[string, string, string, string, number]> = [
   ["coffee", "Кофе", "Coffee", "☕", 1],
   ["tea", "Цай & Бусад", "Tea & More", "🍵", 2],
   ["breakfast", "Өглөөний цай", "Breakfast", "🍳", 3],
@@ -335,7 +335,7 @@ type SeedItem = {
 };
 
 /** Зургууд public/demo/ дотор — Openverse-ээс сонгосон CC0 / олон нийтийн эзэмшлийн гэрэл зураг */
-const SEED_ITEMS: SeedItem[] = [
+export const SEED_ITEMS: SeedItem[] = [
   { cat: "coffee", name: "Эспрессо", nameEn: "Espresso", desc: "Давхар шот, 100% арабика", descEn: "Double shot, 100% arabica", price: 4500, oldPrice: 0, image: "/demo/espresso.jpg", tags: '["popular","hot"]', featured: 1, sort: 1 },
   { cat: "coffee", name: "Американо", nameEn: "Americano", desc: "Халуун ус нэмсэн эспрессо", descEn: "Espresso with hot water", price: 5000, oldPrice: 0, image: "/demo/americano.jpg", tags: '["hot"]', featured: 0, sort: 2 },
   { cat: "coffee", name: "Капучино", nameEn: "Cappuccino", desc: "Зөөлөн хөөс, шинэхэн сүү", descEn: "Silky foam, fresh milk", price: 7500, oldPrice: 0, image: "/demo/cappuccino.jpg", tags: '["popular"]', featured: 1, sort: 3 },

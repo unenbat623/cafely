@@ -41,8 +41,8 @@ export const viewport: Viewport = {
 };
 
 const PLATFORM_FONTS: CSSProperties = {
-  "--font-heading": fontStack("Montserrat"),
-  "--font-body": fontStack("Manrope"),
+  "--font-heading": fontStack("Inter"),
+  "--font-body": fontStack("Inter"),
 } as CSSProperties;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

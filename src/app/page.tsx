@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { currentUser } from "@/lib/auth";
-import { countShops } from "@/lib/shops";
+
 import Nav from "@/components/platform/Nav";
 import Footer from "@/components/platform/Footer";
 import PwaSetup from "@/components/platform/PwaSetup";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
   const user = await currentUser();
-  const shops = await countShops();
+
 
   return (
     <>
@@ -41,7 +41,7 @@ export default async function LandingPage() {
             </div>
             <p className="mt-8 text-center text-sm muted-text">
               Асуулт байна уу?{" "}
-              <Link href="/#faq" className="text-brand hover:underline">
+              <Link href="/#faq" className="text-brand underline">
                 Түгээмэл асуултаас
               </Link>{" "}
               хариугаа олоорой.
@@ -52,11 +52,7 @@ export default async function LandingPage() {
         <Faq />
         <CtaBand />
 
-        {shops > 0 ? (
-          <p className="pb-10 text-center text-xs muted-text">
-            Одоогоор {shops} газар Cafely дээр сайттай болсон байна.
-          </p>
-        ) : null}
+
       </main>
       <Footer />
       <PwaSetup />

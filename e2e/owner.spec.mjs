@@ -16,9 +16,12 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   };
   const shot = async name => {
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(650);
     await page.screenshot({ path: info.outputPath(name+".png"), animations: "disabled" });
   };
   await register(page, slug);
+  expect((await page.request.get("/admin")).status()).toBe(404);
+  expect((await page.request.get("/api/health")).status()).toBe(200);
   await page.goto(dashboard+"/content");
   await page.locator("main input:not([type=hidden])").first().fill("River Coffee");
   await page.getByRole("button",{name:"Хадгалах",exact:true}).click();
@@ -72,6 +75,7 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   }
   for (const [name,route] of Object.entries({landing:"/",dashboard,site:"/s/"+slug,menu,pricing:"/pricing",studio:dashboard+"/qr"})) {
     await page.goto(route);
+    if (name === "studio") await expect(page.locator('img[alt="QR"]').first()).toBeVisible({timeout:15000});
     for (const width of [320,375,390,768,1024,1440,1920]) {
       await page.setViewportSize({width,height:900});
       await page.evaluate(()=>document.fonts.ready);

@@ -89,7 +89,7 @@ export default function Templates() {
                       <span key={c} className="h-4 flex-1 rounded" style={{ background: c }} />
                     ))}
                   </div>
-                  <div className="mt-2 truncate text-[10px] opacity-60">{p.headingFont}</div>
+                  <div className="mt-2 truncate text-[10px] opacity-90">{p.headingFont}</div>
                 </button>
               );
             })}

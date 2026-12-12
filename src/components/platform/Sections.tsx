@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import { useOrigin } from "@/lib/useLang";
 import Link from "next/link";
 import { motion } from "motion/react";
 import {
@@ -116,10 +118,11 @@ export function HowItWorks() {
 /* --------------------------------------------------------------- Онцлох */
 
 export function Spotlight() {
+  const origin = useOrigin();
   return (
     <section className="section-pad">
       <div className="container-x space-y-20">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
           <Reveal>
             <span className="eyebrow">
               <QrCode size={13} /> QR цэс
@@ -142,27 +145,22 @@ export function Spotlight() {
           </Reveal>
 
           <Reveal delay={0.1}>
-            <div className="card relative grid place-items-center overflow-hidden p-10">
+            <div className="card relative grid place-items-center overflow-hidden p-4 sm:p-10">
               <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_20%,color-mix(in_oklab,var(--brand)_22%,transparent),transparent_70%)]" />
               <div className="relative w-56 rounded-2xl border-2 border-brand/60 bg-white p-5 text-center text-black shadow-2xl">
                 <p className="text-sm font-extrabold text-[color:var(--brand)]">Aroma Coffee</p>
                 <p className="mt-0.5 text-[10px] opacity-60">Шинэхэн шарсан кофе</p>
-                <div className="my-4 grid grid-cols-11 gap-[2px]" aria-hidden="true">
-                  {Array.from({ length: 121 }, (_, k) => (
-                    <span
-                      key={k}
-                      className="aspect-square rounded-[1px]"
-                      style={{ background: qrCell(k) ? "#111" : "transparent" }}
-                    />
-                  ))}
-                </div>
+                <Link href="/example" className="my-4 block">
+                  {origin && <Image alt="Жишээ QR цэс" width={180} height={180} unoptimized
+                    src={`/api/qr?size=540&margin=4&data=${encodeURIComponent(origin + "/example")}`} />}
+                </Link>
                 <p className="text-[11px] font-medium">Цэсийг үзэхийн тулд уншуулна уу</p>
               </div>
             </div>
           </Reveal>
         </div>
 
-        <div className="grid items-center gap-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
           <Reveal className="lg:order-2">
             <span className="eyebrow">
               <LayoutDashboard size={13} /> Админ самбар
@@ -172,7 +170,7 @@ export function Spotlight() {
             </h3>
             <p className="mt-4 leading-relaxed muted-text">
               Үнэ өөрчлөх, шинэ хоол нэмэх, зураг солих, ажиллах цагаа шинэчлэх — бүгд хэдхэн товшилт.
-              Хийсэн өөрчлөлт тань сайт дээр шууд харагдана.
+              Цэс шууд шинэчлэгдэнэ. Сайтын нооргоо бэлэн болмогц нийтлээрэй.
             </p>
             <Link href="/register" className="btn btn-gradient mt-7 !px-6 !py-3">
               Самбарыг үзэх <ArrowRight size={16} />
@@ -216,13 +214,7 @@ export function Spotlight() {
   );
 }
 
-function qrCell(k: number) {
-  const x = k % 11;
-  const y = Math.floor(k / 11);
-  const finder = (cx: number, cy: number) => Math.abs(x - cx) <= 1 && Math.abs(y - cy) <= 1;
-  if (finder(1, 1) || finder(9, 1) || finder(1, 9)) return true;
-  return (x * 7 + y * 5 + ((x * y) % 3)) % 3 === 0;
-}
+
 
 /* ------------------------------------------------------------------ FAQ */
 
