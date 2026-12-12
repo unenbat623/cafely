@@ -80,10 +80,11 @@ export async function moveCategory(shopId: string, id: string, dir: -1 | 1) {
 
 export async function listItems(
   shopId: string,
-  opts: { onlyAvailable?: boolean; categoryId?: string } = {},
+  opts: { publicOnly?: boolean; onlyAvailable?: boolean; categoryId?: string } = {},
 ): Promise<MenuItem[]> {
   const where = ["shop_id = ?"];
   const args: Array<string | number> = [shopId];
+  if (opts.publicOnly) where.push("category_id IN (SELECT id FROM categories WHERE visible = 1 AND shop_id = items.shop_id)");
   if (opts.onlyAvailable) where.push("available = 1");
   if (opts.categoryId) {
     where.push("category_id = ?");
@@ -95,7 +96,7 @@ export async function listItems(
 
 export async function listFeatured(shopId: string, limit = 6): Promise<MenuItem[]> {
   const rows = await all<ItemRow>(
-    "SELECT * FROM items WHERE shop_id = ? AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?",
+    "SELECT * FROM items WHERE shop_id = ? AND category_id IN (SELECT id FROM categories WHERE visible = 1 AND shop_id = items.shop_id) AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?",
     [shopId, limit],
   );
   return rows.map(toItem);
@@ -140,6 +141,7 @@ export async function deleteItem(shopId: string, id: string) {
 }
 
 export async function toggleItemField(shopId: string, id: string, field: "available" | "featured") {
+  if (field !== "available" && field !== "featured") throw new Error("Invalid field");
   await run(`UPDATE items SET ${field} = 1 - ${field} WHERE id = ? AND shop_id = ?`, [id, shopId]);
 }
 

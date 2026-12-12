@@ -29,7 +29,7 @@ export default async function LoginPage() {
         </>
       }
     >
-      <LoginForm demoEmail={process.env.DEMO_EMAIL || "demo@cafely.mn"} />
+      <LoginForm />
     </AuthShell>
   );
 }

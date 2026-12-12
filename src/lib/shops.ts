@@ -157,10 +157,21 @@ export async function renameSlug(shopId: string, slug: string): Promise<string |
   return null;
 }
 
-export async function setPlan(shopId: string, plan: PlanId) {
-  await run("UPDATE shops SET plan = ?, updated_at = ? WHERE id = ?", [plan, Date.now(), shopId]);
-}
 
 export function planLimits(shop: Shop) {
   return planById(shop.plan);
+}
+
+export async function publicShop(slug: string) {
+  const shop = await getShopBySlug(slug);
+  return shop?.status === "active" ? shop : null;
+}
+
+export async function publicSettings(shop: Shop) {
+  const settings = structuredClone(await readSettings(shop.id));
+  if (planLimits(shop).id === "free") {
+    settings.reservation.enabled = false;
+    settings.sections.reserve = false;
+  }
+  return settings;
 }

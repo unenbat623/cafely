@@ -80,7 +80,7 @@ export const siteSchema = z.object({
       }),
     )
     .length(7),
-  gallery: z.array(z.object({ url: z.string().max(400), caption: z.string().max(120).default("") })).max(60).default([]),
+  gallery: z.array(z.object({ url: z.string().max(400), caption: z.string().max(120).default("") })).max(200).default([]),
   sections: z.object({
     features: z.boolean().default(true),
     about: z.boolean().default(true),
@@ -201,11 +201,7 @@ export const DEFAULT_SITE: SiteSettings = {
     text: "Бид 2015 оноос хойш зочиддоо чанартай кофе, шинэхэн хоолоор үйлчилж байна. Өдөр бүр шинээр шарсан шош, гараар хийсэн талх, нарийн боов, найрсаг үйлчилгээ — энэ бол бидний амлалт.",
     textEn: "Since 2015 we have served quality coffee and fresh food. Daily roasted beans, handmade pastries and friendly service.",
     image: "",
-    stats: [
-      { value: "10+", label: "Жилийн туршлага" },
-      { value: "45", label: "Цэсний нэр төрөл" },
-      { value: "4.8", label: "Google үнэлгээ" },
-    ],
+    stats: [],
   },
   features: [
     { icon: "☕", title: "Өөрсдийн шарлага", text: "Долоо хоног бүр шинэхэн шарсан шош" },

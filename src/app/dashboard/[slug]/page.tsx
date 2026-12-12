@@ -3,7 +3,8 @@ import {
   CalendarCheck, CheckCircle2, Circle, ExternalLink, Images, MapPin,
   Palette, QrCode, Sparkles, UtensilsCrossed,
 } from "lucide-react";
-import { getShopBySlug, readSettings } from "@/lib/shops";
+import { dashboardShop } from "@/lib/auth";
+import { readSettings } from "@/lib/shops";
 import { listCategories, listItems, listReservations } from "@/lib/data";
 import { planById } from "@/lib/plans";
 import { formatPrice, openState } from "@/lib/utils";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ShopOverview({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const shop = (await getShopBySlug(slug))!;
+  const shop = await dashboardShop(slug);
   const s = await readSettings(shop.id);
   const categories = await listCategories(shop.id);
   const items = await listItems(shop.id);

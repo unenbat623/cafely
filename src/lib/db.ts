@@ -1,3 +1,4 @@
+import { validateServices } from "./security";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -71,16 +72,24 @@ async function createSqliteDriver(file: string): Promise<Driver> {
       db.prepare(sql).run(...args);
     },
     async runMany(statements) {
-      for (const sql of statements) db.exec(sql);
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const sql of statements) db.exec(sql);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     },
   };
 }
 
 async function init(): Promise<Driver> {
+  validateServices(process.env);
   const url = process.env.TURSO_DATABASE_URL;
   const defaultFile =
     process.env.DATABASE_FILE ||
-    (process.env.VERCEL ? "/tmp/app.db" : path.join(process.cwd(), "data", "app.db"));
+    path.join(process.cwd(), "data", "app.db");
   const driver =
     url && !url.startsWith("file:")
       ? await createTursoDriver(url, process.env.TURSO_AUTH_TOKEN)
@@ -94,7 +103,10 @@ async function init(): Promise<Driver> {
 }
 
 function driver(): Promise<Driver> {
-  if (!globalThis.__cafelyDriver) globalThis.__cafelyDriver = init();
+  if (!globalThis.__cafelyDriver) globalThis.__cafelyDriver = init().catch((error) => {
+    globalThis.__cafelyDriver = undefined;
+    throw error;
+  });
   return globalThis.__cafelyDriver;
 }
 
@@ -201,6 +213,21 @@ const SCHEMA: string[] = [
      expires_at INTEGER NOT NULL,
      created_at INTEGER NOT NULL
    )`,
+  ...["INSERT", "UPDATE OF category_id, shop_id"].map((operation, i) =>
+    `CREATE TRIGGER IF NOT EXISTS item_owner_${i} BEFORE ${operation} ON items
+     WHEN NOT EXISTS (SELECT 1 FROM categories WHERE id = NEW.category_id AND shop_id = NEW.shop_id)
+     BEGIN SELECT RAISE(ABORT, 'Invalid category'); END`),
+  `CREATE TRIGGER IF NOT EXISTS item_limit BEFORE INSERT ON items
+   WHEN (SELECT COUNT(*) FROM items WHERE shop_id = NEW.shop_id) >=
+   (SELECT CASE plan WHEN 'pro' THEN 2000 WHEN 'basic' THEN 200 ELSE 30 END FROM shops WHERE id = NEW.shop_id)
+   BEGIN SELECT RAISE(ABORT, 'Menu limit'); END`,
+  `CREATE TRIGGER IF NOT EXISTS shop_limit BEFORE INSERT ON shops
+   WHEN (SELECT count(*) FROM shops WHERE owner_id = NEW.owner_id) >=
+   (SELECT coalesce(max(CASE plan WHEN 'pro' THEN 20 WHEN 'basic' THEN 3 ELSE 1 END),1) FROM shops WHERE owner_id = NEW.owner_id)
+   BEGIN SELECT RAISE(ABORT, 'Shop limit'); END`,
+  `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, hits INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_attempts_until ON attempts(until_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
 ];
 
@@ -222,12 +249,12 @@ export const newId = (prefix: string) =>
 /* ------------------------------------------------------- Жишээ дэлгүүр */
 
 async function seedDemo(d: Driver) {
-  if (process.env.SEED_DEMO === "0") return;
+  if (process.env.NODE_ENV !== "development" || d.kind !== "sqlite" || process.env.SEED_DEMO !== "1") return;
+  const { DEMO_EMAIL: email, DEMO_PASSWORD: password } = process.env;
+  if (!email || !password || password.length < 12) throw new Error("Local demo credentials required");
   const rows = await d.all("SELECT COUNT(*) AS n FROM users", []);
   if (Number(rows[0]?.n ?? 0) > 0) return;
 
-  const email = process.env.DEMO_EMAIL || "demo@cafely.mn";
-  const password = process.env.DEMO_PASSWORD || "demo1234";
   const { salt, hash } = hashPassword(password);
   const userId = newId("u-");
   await d.run(
@@ -249,7 +276,6 @@ async function seedDemo(d: Driver) {
   );
 
   await seedMenuWith(d, shopId);
-  console.log(`\n  ☕  Cafely — жишээ дэлгүүр бэлэн: /s/aroma\n  👤  ${email} / ${password}\n`);
 }
 
 function pickPreset(p: Preset) {
@@ -341,7 +367,8 @@ export function deepMerge<T>(base: T, patch: unknown): T {
   }
   const out: Plain = { ...(base as Plain) };
   for (const [k, v] of Object.entries(patch as Plain)) {
-    out[k] = k in out ? deepMerge((base as Plain)[k], v) : v;
+    if (["__proto__", "prototype", "constructor"].includes(k)) continue;
+    out[k] = Object.hasOwn(out, k) ? deepMerge((base as Plain)[k], v) : v;
   }
   return out as T;
 }

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
-  authenticate, createUser, emailTaken, endSession, normalizeEmail,
+  allowAttempt, authenticate, createUser, emailTaken, endSession, normalizeEmail,
   requireUser, startSession, updatePassword, updateProfile,
 } from "@/lib/auth";
 import { createShop } from "@/lib/shops";
@@ -34,6 +34,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   if (formData.get("confirm") !== parsed.data.password) {
     return { error: "Нууц үг таарахгүй байна", field: "confirm" };
   }
+  if (!(await allowAttempt("register", parsed.data.email))) return { error: "Түр хүлээгээд дахин оролдоно уу" };
   if (await emailTaken(parsed.data.email)) {
     return { error: "Энэ и-мэйл аль хэдийн бүртгэлтэй байна", field: "email" };
   }
@@ -41,6 +42,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   const user = await createUser(parsed.data);
   const shop = await createShop({
     ownerId: user.id,
+    withSampleMenu: false,
     name: parsed.data.shopName,
     presetId: String(formData.get("preset") || "espresso"),
     phone: parsed.data.phone,
@@ -55,6 +57,7 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "И-мэйл, нууц үгээ оруулна уу" };
 
+  if (!z.email().max(120).safeParse(email).success || password.length > 200 || !(await allowAttempt("login", email))) return { error: "Мэдээллээ шалгаад дараа дахин оролдоно уу" };
   const user = await authenticate(email, password);
   if (!user) return { error: "И-мэйл эсвэл нууц үг буруу байна" };
 
@@ -73,6 +76,7 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
   const user = await requireUser();
   const current = String(formData.get("current") ?? "");
   const next = String(formData.get("next") ?? "");
+  if (next.length > 200 || current.length > 200 || !(await allowAttempt("password", user.email))) return { error: "Түр хүлээгээд дахин оролдоно уу" };
   if (next !== String(formData.get("confirm") ?? "")) return { error: "Шинэ нууц үг таарахгүй байна" };
   const err = await updatePassword(user.id, current, next);
   if (err) return { error: err };

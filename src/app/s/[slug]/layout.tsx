@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
-import { getShopBySlug, readSettings } from "@/lib/shops";
+import { publicShop, publicSettings } from "@/lib/shops";
 import { themeToCssVars } from "@/lib/theme";
 import { fontStack } from "@/lib/fonts";
 
@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug);
+  const shop = await publicShop(slug);
   if (!shop) return { title: "Олдсонгүй" };
-  const s = await readSettings(shop.id);
+  const s = await publicSettings(shop);
   const title = s.seo.title || `${s.brand.name} — ${s.brand.tagline}`;
   const description = s.seo.description || s.hero.subtitle || s.brand.tagline;
 
@@ -42,8 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export async function generateViewport({ params }: { params: Promise<{ slug: string }> }): Promise<Viewport> {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug);
-  const bg = shop ? (await readSettings(shop.id)).theme.bg : "#06060f";
+  const shop = await publicShop(slug);
+  const bg = shop ? (await publicSettings(shop)).theme.bg : "#06060f";
   return { themeColor: bg, width: "device-width", initialScale: 1, viewportFit: "cover" };
 }
 
@@ -55,9 +55,9 @@ export default async function ShopSiteLayout({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug);
+  const shop = await publicShop(slug);
   if (!shop || shop.status !== "active") notFound();
-  const s = await readSettings(shop.id);
+  const s = await publicSettings(shop);
 
   const vars = {
     ...themeToCssVars(s.theme),

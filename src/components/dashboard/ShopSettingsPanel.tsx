@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
 import { AlertTriangle, Check, Download, ExternalLink, Link2, RefreshCw, Trash2, Upload } from "lucide-react";
 import {
-  changePlanAction, deleteShopAction, importSettingsAction, renameSlugAction, resetSettingsAction,
+  deleteShopAction, importSettingsAction, renameSlugAction, resetSettingsAction,
 } from "@/actions/shop";
 import type { ActionState } from "@/actions/auth";
 import { PLANS, planById, type PlanId } from "@/lib/plans";
@@ -110,18 +110,7 @@ export default function ShopSettingsPanel({
           {PLANS.map((p) => {
             const active = p.id === plan;
             return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  if (active) return;
-                  start(async () => {
-                    const res = await changePlanAction(slug, p.id);
-                    if (res.error) toast.error(res.error);
-                    else toast.success(res.message ?? "Багц солигдлоо");
-                  });
-                }}
-                className={`rounded-xl border-2 p-4 text-left transition ${
+              <div key={p.id} className={`rounded-xl border-2 p-4 text-left transition ${
                   active ? "border-brand bg-[color-mix(in_oklab,var(--brand)_10%,transparent)]" : "border-line hover:border-brand/50"
                 }`}
               >
@@ -131,14 +120,14 @@ export default function ShopSettingsPanel({
                 </span>
                 <span className="mt-1 block text-sm muted-text">{p.priceLabel} / {p.period}</span>
                 <span className="mt-2 block text-xs muted-text">
-                  {p.maxItems === 2000 ? "Хязгааргүй" : p.maxItems} бүтээгдэхүүн
+                  {p.maxItems} бүтээгдэхүүн
                 </span>
-              </button>
+              </div>
             );
           })}
         </div>
         <p className="mt-3 text-xs muted-text">
-          Энэ демо дээр багцаа шууд сольж туршиж болно. Бодит төлбөрийн систем холбогдоогүй.
+          Төлбөрийн үйлчилгээ идэвхжих хүртэл багц солих боломжгүй.
         </p>
       </Card>
 

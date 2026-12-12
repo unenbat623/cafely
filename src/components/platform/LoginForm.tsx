@@ -15,7 +15,7 @@ function Submit() {
   );
 }
 
-export default function LoginForm({ demoEmail }: { demoEmail?: string }) {
+export default function LoginForm() {
   const [state, action] = useActionState<ActionState, FormData>(loginAction, {});
 
   return (
@@ -38,11 +38,7 @@ export default function LoginForm({ demoEmail }: { demoEmail?: string }) {
 
       <Submit />
 
-      {demoEmail ? (
-        <p className="rounded-xl border border-line px-4 py-3 text-xs muted-text">
-          Туршихад: <strong className="text-content">{demoEmail}</strong> / <strong className="text-content">demo1234</strong>
-        </p>
-      ) : null}
+
     </form>
   );
 }

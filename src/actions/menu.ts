@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireShop } from "@/lib/auth";
 import {
-  countItems, deleteCategory, deleteItem, listCategories, moveCategory, moveItem,
+  countItems, getItem, deleteCategory, deleteItem, listCategories, moveCategory, moveItem,
   nextSort, toggleItemField, upsertCategory, upsertItem,
 } from "@/lib/data";
 import { planLimits } from "@/lib/shops";
@@ -45,6 +45,7 @@ export async function removeCategory(slug: string, id: string): Promise<ActionSt
 
 export async function reorderCategory(slug: string, id: string, dir: -1 | 1): Promise<ActionState> {
   const { shop } = await requireShop(slug);
+  if (dir !== 1 && dir !== -1) return { error: "Чиглэл буруу байна" };
   await moveCategory(shop.id, id, dir);
   refresh(slug);
   return { ok: true };
@@ -58,6 +59,8 @@ export async function saveItem(_prev: ActionState, formData: FormData): Promise<
   const id = String(formData.get("id") || "");
   const categoryId = String(formData.get("categoryId") || "");
 
+  if (id && !(await getItem(shop.id, id))) return { error: "Бараа олдсонгүй" };
+  if (!(await listCategories(shop.id)).some(c => c.id === categoryId)) return { error: "Ангилал олдсонгүй" };
   if (!id) {
     const limit = planLimits(shop).maxItems;
     if ((await countItems(shop.id)) >= limit) {
@@ -104,6 +107,7 @@ export async function toggleItem(slug: string, id: string, field: "available" | 
 
 export async function reorderItem(slug: string, id: string, dir: -1 | 1): Promise<ActionState> {
   const { shop } = await requireShop(slug);
+  if (dir !== 1 && dir !== -1) return { error: "Чиглэл буруу байна" };
   await moveItem(shop.id, id, dir);
   refresh(slug);
   return { ok: true };

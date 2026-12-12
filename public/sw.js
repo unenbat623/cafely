@@ -1,5 +1,5 @@
 /* Cafely — хөнгөн service worker: сүлжээгүй үед ч цэс нээгдэнэ */
-const VERSION = "cafely-v2";
+const VERSION = "cafely-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
@@ -24,9 +24,8 @@ function isStatic(url) {
 }
 
 /** Нэвтэрсэн хэрэглэгчийн хуудсыг кэшлэхгүй — хувийн мэдээлэл, хуучирсан төлөв */
-const PRIVATE = ["/dashboard", "/login", "/register", "/api"];
 function isPrivate(url) {
-  return PRIVATE.some((p) => url.pathname === p || url.pathname.startsWith(p + "/"));
+  return !/^\/s\/[a-z0-9-]+(?:\/menu)?$/.test(url.pathname);
 }
 
 self.addEventListener("fetch", (event) => {
@@ -44,6 +43,7 @@ self.addEventListener("fetch", (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
+            if (!res.ok || res.redirected) return res;
             const copy = res.clone();
             caches.open(STATIC_CACHE).then((c) => c.put(req, copy));
             return res;
@@ -59,7 +59,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (!priv && res.ok) {
+          if (!priv && res.ok && !res.redirected && !res.headers.get("cache-control")?.includes("private")) {
             const copy = res.clone();
             caches.open(PAGE_CACHE).then((c) => c.put(req, copy));
           }
