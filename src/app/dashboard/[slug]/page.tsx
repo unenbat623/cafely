@@ -202,7 +202,7 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
               ))}
             </ul>
             <p className="mt-4 border-t border-line pt-3 text-sm muted-text">
-              Дундаж үнэ: <strong className="text-content">{formatPrice(avg, s.currency)}</strong>
+              Дундаж үнэ: <strong className="text-content">{items.length ? formatPrice(avg, s.currency) : "—"}</strong>
             </p>
           </section>
         </div>

@@ -151,8 +151,8 @@ export async function createShop(opts: {
 export async function deleteShop(shopId: string) {
   const { deleteFolder } = await import("./storage");
   const rows = await all<{ url: string }>("SELECT url FROM media WHERE shop_id = ?", [shopId]);
-  await deleteFolder(shopId, rows.map((r) => String(r.url)));
   await run("DELETE FROM shops WHERE id = ?", [shopId]);
+  await deleteFolder(shopId, rows.map((r) => String(r.url)));
 }
 
 export async function renameSlug(shopId: string, slug: string): Promise<string | null> {

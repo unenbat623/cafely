@@ -68,7 +68,7 @@ const SOCIALS = [
 ] as const;
 
 export function SocialLinks({ social, size = 20 }: { social: SiteSettings["social"]; size?: number }) {
-  const links = SOCIALS.filter((s) => social[s.key]);
+  const links = SOCIALS.filter((s) => /^https?:\/\//i.test(social[s.key]));
   if (!links.length) return null;
   return (
     <div className="flex items-center gap-2.5">

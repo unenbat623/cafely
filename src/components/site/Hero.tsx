@@ -7,7 +7,7 @@ import type { SiteSettings } from "@/lib/types";
 import { dict, type Lang, pick } from "@/lib/i18n";
 import { mapsDirectionsUrl, openState, telHref } from "@/lib/utils";
 
-export default function Hero({ site, lang }: { site: SiteSettings; lang: Lang }) {
+export default function Hero({ site, lang, slug }: { slug: string; site: SiteSettings; lang: Lang }) {
   const t = dict(lang);
   const status = openState(site.hours);
   const style = site.theme.heroStyle;
@@ -16,7 +16,7 @@ export default function Hero({ site, lang }: { site: SiteSettings; lang: Lang })
 
   const cta = (
     <div className="flex flex-wrap gap-3">
-      <a href="#menu" className="btn btn-primary !px-7 !py-3.5 text-base active:scale-[0.97]">
+      <a href={site.sections.menu ? "#menu" : `/s/${slug}/menu`} className="btn btn-primary !px-7 !py-3.5 text-base active:scale-[0.97]">
         {site.hero.ctaPrimary || t.viewMenu}
         <ArrowRight size={18} />
       </a>
@@ -74,7 +74,7 @@ export default function Hero({ site, lang }: { site: SiteSettings; lang: Lang })
         initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="font-display mt-5 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] text-balance"
+        className="font-display mt-5 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.05] text-balance [overflow-wrap:anywhere]"
       >
         {title}
       </motion.h1>
@@ -102,7 +102,7 @@ export default function Hero({ site, lang }: { site: SiteSettings; lang: Lang })
 
   if (style === "split") {
     return (
-      <section className="container-x grid items-center gap-10 lg:grid-cols-2 py-14 sm:py-20">
+      <section className="container-x grid grid-cols-1 items-center gap-10 lg:grid-cols-2 py-14 sm:py-20">
         <div>{heading}</div>
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}

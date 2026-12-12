@@ -98,7 +98,10 @@ export default function QrStudio({
         }
         if (reqId.current === id) setCards(out);
       } catch {
-        if (reqId.current === id) toast.error("QR үүсгэхэд алдаа гарлаа");
+        if (reqId.current === id) {
+          setCards([]);
+          toast.error("QR үүсгэсэнгүй. Өнгөний ялгаа болон холбоосоо шалгана уу.");
+        }
       } finally {
         if (reqId.current === id) setBusy(false);
       }
@@ -119,8 +122,8 @@ export default function QrStudio({
   };
 
   const downloadSvg = async () => {
-    if (!baseUrl) return;
-    const p = new URLSearchParams({ data: baseUrl, size: String(size), margin: String(margin), dark, light, ec, format: "svg" });
+    if (!cards.length) return;
+    const p = new URLSearchParams({ data: cards[0].url, size: String(size), margin: String(margin), dark, light, ec, format: "svg" });
     const res = await fetch(`/api/qr?${p}`);
     if (!res.ok) return toast.error("Татаж чадсангүй");
     const blob = await res.blob();
@@ -300,7 +303,7 @@ export default function QrStudio({
             <button type="button" onClick={downloadPng} disabled={busy || !cards.length} className="btn btn-gradient !py-3 text-sm disabled:opacity-50">
               <Download size={15} /> PNG
             </button>
-            <button type="button" onClick={downloadSvg} disabled={busy || !baseUrl} className="btn btn-ghost !py-3 text-sm disabled:opacity-50">
+            <button type="button" onClick={downloadSvg} disabled={busy || !cards.length} className="btn btn-ghost !py-3 text-sm disabled:opacity-50">
               <Download size={15} /> SVG
             </button>
             <button

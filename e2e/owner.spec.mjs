@@ -19,6 +19,10 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
     await page.waitForTimeout(650);
     await page.screenshot({ path: info.outputPath(name+".png"), animations: "disabled" });
   };
+  await page.goto("/login");
+  await expect(page.locator("input[name=password]")).toBeVisible();
+  await page.goto("/example");
+  await expect(page.getByText("Эспрессо").first()).toBeVisible();
   await register(page, slug);
   expect((await page.request.get("/admin")).status()).toBe(404);
   expect((await page.request.get("/api/health")).status()).toBe(200);
@@ -41,11 +45,14 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   await click("Хадгалах");
   await expect(page.getByText("Flat White").first()).toBeVisible();
   const menu = new URL("/s/"+slug+"/menu",page.url()).href;
+  expect((await page.request.get("/api/qr?data=check&dark=ffffff")).status()).toBe(400);
   const qr = await page.request.get("/api/qr",{ params:{data:menu} });
   const {data,width,height} = PNG.sync.read(await qr.body());
   expect(jsQR(new Uint8ClampedArray(data),width,height)?.data).toBe(menu);
   await page.goto(menu);
   await expect(page.getByText("Flat White").first()).toBeVisible();
+  for (const path of ["/dashboard/account","/dashboard/new","/s/"+slug+"/manifest","/s/"+slug+"/app-icon"])
+    expect((await page.request.get(path)).status()).toBe(200);
   await page.goto("/s/"+slug);
   await expect(page.locator("#reserve")).toHaveCount(0);
   // A paid tenant fixture only in the isolated browser DB. No payment processing.

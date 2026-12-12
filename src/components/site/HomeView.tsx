@@ -60,7 +60,7 @@ export default function HomeView({
       <Header site={site} lang={lang} onLangChange={changeLang} homeHref={`/s/${slug}`} menuHref={`/s/${slug}/menu`} />
 
       <main>
-        <Hero site={site} lang={lang} />
+        <Hero slug={slug} site={site} lang={lang} />
 
         {site.order.map(key => <Fragment key={key}>{blocks[key]}</Fragment>)}
       </main>

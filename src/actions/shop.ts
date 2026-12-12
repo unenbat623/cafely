@@ -6,7 +6,7 @@ import { requireShop, requireUser } from "@/lib/auth";
 import { deepMerge, run } from "@/lib/db";
 import {
   createShop, deleteShop as removeShop, listShopsByOwner, readSettings,
-  renameSlug, planLimits, writeSettings,
+  renameSlug, planLimits, writeSettings, slugify,
 } from "@/lib/shops";
 import { DEFAULT_SITE, siteSchema, type SiteSettings } from "@/lib/types";
 import { PRESETS, presetLayout } from "@/lib/theme";
@@ -90,7 +90,7 @@ export async function importSettingsAction(slug: string, json: string): Promise<
     const parsed = siteSchema.safeParse(deepMerge(DEFAULT_SITE, data.settings ?? data.site ?? data));
     if (!parsed.success) return { error: "Файлын бүтэц тохирохгүй байна" };
     if (parsed.data.gallery.length > planLimits(shop).maxGallery) return { error: "Зургийн цомгийн хязгаарт хүрсэн байна" };
-  await writeSettings(shop.id, parsed.data);
+    await writeSettings(shop.id, parsed.data);
     refresh(slug);
     return { ok: true, message: "Импортлолоо" };
   } catch {
@@ -102,7 +102,7 @@ export async function importSettingsAction(slug: string, json: string): Promise<
 
 export async function renameSlugAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const slug = String(formData.get("slug") ?? "");
-  const next = String(formData.get("next") ?? "");
+  const next = slugify(String(formData.get("next") ?? ""));
   const { shop } = await requireShop(slug);
   const err = await renameSlug(shop.id, next);
   if (err) return { error: err };

@@ -87,3 +87,46 @@ test("unverified billing callbacks cannot change a plan", async () => {
   assert(!await reconcile({createInvoice:async()=>{throw Error()},check:async()=>({status:"PENDING"})},"ref","merchant"));
   assert.equal((await get("SELECT plan FROM shops WHERE id=?",[shop.id]))?.plan,"free");
 });
+
+test("menu ordering, drafts, media isolation and suspension revocation",async () => {
+  const menu = await import("../src/lib/data");
+  const shops = await import("../src/lib/shops");
+  const auth = await import("../src/lib/auth");
+  delete process.env.BLOB_READ_WRITE_TOKEN;
+  const owner = await auth.createUser({name:"Owner",email:"owner@example.test",password:"test only credential"});
+  assert.equal((await auth.authenticate("OWNER@example.test","test only credential"))?.id,owner.id);
+  assert.equal(await auth.authenticate("owner@example.test","incorrect"),null);
+  const shop = await createShop({ownerId:owner.id,name:"Cafe",withSampleMenu:false});
+  for (const name of ["Food","Tea"]) await menu.upsertCategory(shop.id,{
+    id:name,name,nameEn:name,visible:true,icon:"",sort:await menu.nextSort(shop.id,"categories"),
+  });
+  await menu.moveCategory(shop.id,"Tea",-1);
+  assert.equal((await menu.listCategories(shop.id,true))[0].name,"Tea");
+  for (const name of ["Mint","Green"]) await upsertItem(shop.id,itemSchema.parse({
+    id:name,name,price:5000,categoryId:"Tea",featured:true, sort:await menu.nextSort(shop.id,"items","Tea"),
+  }));
+  await menu.moveItem(shop.id,"Green",-1);
+  assert.equal((await menu.listFeatured(shop.id))[0].name,"Green");
+  assert.equal(await menu.countItems(shop.id),2);
+  await menu.deleteCategory("another","Tea");
+  assert.equal(await menu.countItems(shop.id),2);
+  const settings = await shops.readSettings(shop.id);
+  settings.brand.name = "New";
+  await shops.writeSettings(shop.id,settings);
+  assert.equal((await shops.readSettings(shop.id)).brand.name,"New");
+  assert.equal((await shops.publicSettings(shop)).brand.name,"Cafe");
+  const file = await menu.saveMedia(shop.id,await raster(readFileSync("public/demo/latte.jpg")),".webp","image");
+  await menu.deleteMedia("another",file.id);
+  assert.equal((await menu.listMedia(shop.id)).length,1);
+  await menu.deleteMedia(shop.id,file.id);
+  assert.equal((await menu.listMedia(shop.id)).length,0);
+  await run("INSERT INTO sessions VALUES('before',?,9999999999999,1)",[owner.id]);
+  await run("INSERT INTO access_events(actor,target,action,created_at) VALUES('test',?,'suspend',1)",[owner.id]);
+  assert.equal(await auth.authenticate(owner.email,"test only credential"),null);
+  assert.equal(await shops.publicShop(shop.slug),null);
+  assert.equal(await get("SELECT 1 FROM sessions WHERE user_id=?",[owner.id]),undefined);
+  await run("INSERT INTO access_events(actor,target,action,created_at) VALUES('test',?,'restore',2)",[owner.id]);
+  assert.equal((await shops.publicShop(shop.slug))?.id,shop.id);
+  await shops.deleteShop(shop.id);
+  assert.equal(await shops.getShopById(shop.id),null);
+});

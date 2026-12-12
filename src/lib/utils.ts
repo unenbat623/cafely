@@ -48,7 +48,8 @@ export function mapsDirectionsUrl(s: SiteSettings) {
 export function mapEmbedUrl(s: SiteSettings) {
   if (s.contact.mapEmbed) {
     const m = /src="([^"]+)"/.exec(s.contact.mapEmbed);
-    return m ? m[1] : s.contact.mapEmbed;
+    const url = m ? m[1] : s.contact.mapEmbed;
+    if (/^https:\/\/(www|maps)\.google\.com\/maps(?:[/?]|$)/.test(url)) return url;
   }
   const { lat, lng, mapZoom, address } = s.contact;
   const q = lat && lng ? `${lat},${lng}` : address;
