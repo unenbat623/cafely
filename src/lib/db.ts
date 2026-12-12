@@ -252,6 +252,21 @@ const SCHEMA: string[] = [
    DELETE FROM sessions WHERE user_id=NEW.target; END`,
   `CREATE TRIGGER IF NOT EXISTS restore_owner AFTER INSERT ON access_events WHEN NEW.action='restore'
    BEGIN DELETE FROM suspended WHERE user_id=NEW.target; END`,
+  `CREATE TABLE IF NOT EXISTS password_resets(
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, digest TEXT UNIQUE, expires INTEGER NOT NULL)`,
+  `CREATE TRIGGER IF NOT EXISTS credentials_changed AFTER UPDATE OF hash ON users
+   BEGIN DELETE FROM password_resets WHERE user_id=NEW.id; DELETE FROM sessions WHERE user_id=NEW.id; END`,
+  `CREATE TABLE IF NOT EXISTS invoices (
+    reference TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE RESTRICT,
+    plan TEXT NOT NULL CHECK(plan IN ('basic','pro')), amount INTEGER NOT NULL CHECK(amount>0),
+    invoice TEXT UNIQUE NOT NULL, expires_at INTEGER NOT NULL, payment TEXT UNIQUE, paid_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS subscriptions (
+    shop_id TEXT PRIMARY KEY REFERENCES shops(id), plan TEXT NOT NULL, paid_until INTEGER NOT NULL)`,
+  `CREATE TRIGGER IF NOT EXISTS apply_invoice AFTER UPDATE OF paid_at ON invoices
+   WHEN OLD.paid_at IS NULL AND NEW.paid_at IS NOT NULL AND NEW.payment IS NOT NULL
+   BEGIN INSERT INTO subscriptions VALUES(NEW.shop_id,NEW.plan,NEW.paid_at+2592000000)
+     ON CONFLICT(shop_id) DO UPDATE SET plan=NEW.plan,paid_until=max(paid_until,NEW.paid_at)+2592000000;
+     UPDATE shops SET plan=NEW.plan,updated_at=NEW.paid_at WHERE id=NEW.shop_id; END`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, hits INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_attempts_until ON attempts(until_ms)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,

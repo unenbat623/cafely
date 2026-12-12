@@ -33,7 +33,9 @@ const toShop = (r: ShopRow): Shop => ({
   updatedAt: Number(r.updated_at),
 });
 
-const COLS = "id, slug, owner_id, name, plan, status, created_at, updated_at";
+const COLS = `id, slug, owner_id, name,
+  CASE WHEN EXISTS(SELECT 1 FROM subscriptions WHERE shop_id=shops.id AND paid_until<=unixepoch()*1000)
+  THEN 'free' ELSE plan END AS plan, status, created_at, updated_at`;
 
 /** Системд эзэмшигдсэн, дэлгүүрийн хаяг болгож болохгүй үгс */
 export const RESERVED_SLUGS = new Set([

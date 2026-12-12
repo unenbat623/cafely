@@ -65,3 +65,25 @@ test("two owners, scoped writes, limits, hidden menu and booking conflicts", asy
   await setReservationStatus(a.id,id,"confirmed");
   assert.equal((await get("SELECT count(*) n FROM reservation_history"))?.n,2);
 });
+
+test("single-use recovery invalidates old credentials", async () => {
+  const { issueReset, consumeReset } = await import("../src/lib/recovery");
+  await run("INSERT INTO users(id,email,salt,hash,created_at) VALUES('reset','reset','','',1)");
+  await run("INSERT INTO sessions VALUES('old','reset',9999999999999,1)");
+  let token = "";
+  await issueReset("reset",async value => { token = value; });
+  assert(!await consumeReset(token,"short"));
+  assert(await consumeReset(token,"long test password"));
+  assert(!await consumeReset(token,"another long test password"));
+  assert.equal(await get("SELECT 1 FROM sessions WHERE user_id='reset'"),undefined);
+});
+
+test("unverified billing callbacks cannot change a plan", async () => {
+  const { paymentProvider, reconcile } = await import("../src/lib/billing");
+  assert.equal(paymentProvider(),null);
+  await run("INSERT INTO users(id,email,salt,hash,created_at) VALUES('bill','bill','','',1)");
+  const shop = await createShop({ownerId:"bill",name:"Billing",withSampleMenu:false});
+  await run("INSERT INTO invoices(reference,shop_id,plan,amount,invoice,expires_at) VALUES('ref',?,'basic',39000,'invoice',?)",[shop.id,Date.now()+30000]);
+  assert(!await reconcile({createInvoice:async()=>{throw Error()},check:async()=>({status:"PENDING"})},"ref","merchant"));
+  assert.equal((await get("SELECT plan FROM shops WHERE id=?",[shop.id]))?.plan,"free");
+});
