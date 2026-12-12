@@ -4,7 +4,7 @@ import { useState, useTransition, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Check, RefreshCw } from "lucide-react";
 import { saveSettings } from "@/actions/shop";
-import { PRESETS, themeToCssVars, type ThemeConfig } from "@/lib/theme";
+import { PRESETS, presetLayout, themeToCssVars, type ThemeConfig } from "@/lib/theme";
 import { FONT_OPTIONS, fontStack } from "@/lib/fonts";
 import type { SiteSettings } from "@/lib/types";
 import { useDraft } from "@/lib/useDraft";
@@ -22,6 +22,7 @@ export default function ThemeEditor({ site }: { site: SiteSettings }) {
     if (!p) return;
     setDraft((d) => ({
       ...d,
+      ...presetLayout(p.id),
       preset: p.id,
       mode: p.mode,
       primary: p.primary,

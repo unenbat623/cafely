@@ -212,6 +212,22 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
         </div>
       </Card>
 
+      <Card title="Хэсгийн дараалал" desc="Байршил, цагийн хуваарь хамт шилжинэ">
+        {draft.order.map((key, index) => {
+          const label = SECTION_LABELS.find(s => s.key === key)?.label;
+          return <div key={key} className="flex items-center justify-between gap-2 border-b border-line py-2">
+            <span>{label}</span>
+            <div className="flex gap-2">
+              {[-1,1].map(step => <button key={step} type="button" className="btn btn-ghost disabled:opacity-30"
+                aria-label={label + (step === 1 ? " доош" : " дээш")} disabled={!draft.order[index+step]}
+                onClick={() => update(d => {
+                  d.order.splice(index,1);
+                  d.order.splice(index+step,0,key);
+                })}>{step === 1 ? "↓" : "↑"}</button>)}
+            </div>
+          </div>;
+        })}
+      </Card>
       <Card title="Харагдах хэсгүүд" desc="Сайтад ямар хэсгүүд гарахыг сонгоно">
         <Grid cols={2}>
           {SECTION_LABELS.map(({ key, label, desc }) => (

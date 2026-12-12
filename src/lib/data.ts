@@ -169,7 +169,7 @@ export async function nextSort(shopId: string, table: "categories" | "items", ca
 /* ----------------------------------------------------------- Захиалга */
 
 export async function listReservations(shopId: string): Promise<Reservation[]> {
-  const rows = await all("SELECT * FROM reservations WHERE shop_id = ? ORDER BY created_at DESC LIMIT 500", [shopId]);
+  const rows = await all("SELECT *, (SELECT group_concat(status, '|') FROM (SELECT status FROM reservation_history WHERE reservation_id=reservations.id ORDER BY rowid)) AS history FROM reservations WHERE shop_id = ? ORDER BY created_at DESC LIMIT 500", [shopId]);
   return rows.map((r) => ({
     id: s(r.id),
     createdAt: n(r.created_at),
@@ -180,6 +180,7 @@ export async function listReservations(shopId: string): Promise<Reservation[]> {
     guests: n(r.guests),
     note: s(r.note),
     status: s(r.status) as Reservation["status"],
+    history: s(r.history).split("|").filter(Boolean),
   }));
 }
 

@@ -9,7 +9,7 @@ import {
   renameSlug, planLimits, writeSettings,
 } from "@/lib/shops";
 import { DEFAULT_SITE, siteSchema, type SiteSettings } from "@/lib/types";
-import { PRESETS } from "@/lib/theme";
+import { PRESETS, presetLayout } from "@/lib/theme";
 
 import type { ActionState } from "./auth";
 
@@ -65,7 +65,7 @@ export async function applyPresetAction(slug: string, presetId: string): Promise
   if (!p) return { error: "Загвар олдсонгүй" };
   const settings = await readSettings(shop.id);
   settings.theme = {
-    ...settings.theme,
+    ...settings.theme, ...presetLayout(p.id),
     preset: p.id, mode: p.mode, primary: p.primary, accent: p.accent, bg: p.bg,
     surface: p.surface, text: p.text, muted: p.muted, headingFont: p.headingFont, bodyFont: p.bodyFont,
   };

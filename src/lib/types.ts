@@ -22,7 +22,9 @@ export const themeSchema = z.object({
   heroOverlay: z.coerce.number().min(0).max(95),
 });
 
+const blocks = ["features","about","featured","menu","gallery","hours","reserve"] as const;
 export const siteSchema = z.object({
+  order: z.array(z.enum(blocks)).length(blocks.length).refine(a => new Set(a).size === blocks.length).default([...blocks]),
   brand: z.object({
     name: z.string().min(1).max(80),
     nameEn: z.string().max(80).default(""),
@@ -167,6 +169,7 @@ export const reservationSchema = z.object({
 export type Reservation = z.infer<typeof reservationSchema> & {
   id: string;
   createdAt: number;
+  history?: string[];
   status: "new" | "confirmed" | "done" | "cancelled" | "no_show";
 };
 
@@ -178,6 +181,7 @@ export const DAY_NAMES_MN = ["Ням", "Даваа", "Мягмар", "Лхагв
 export const DAY_NAMES_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export const DEFAULT_SITE: SiteSettings = {
+  order: [...blocks],
   brand: {
     name: "Aroma Coffee & Kitchen",
     nameEn: "Aroma Coffee & Kitchen",

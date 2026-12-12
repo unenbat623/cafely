@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import type { Category, MenuItem, SiteSettings } from "@/lib/types";
 import { dict } from "@/lib/i18n";
 import { useLang } from "@/lib/useLang";
@@ -30,18 +31,14 @@ export default function HomeView({
   const [lang, changeLang] = useLang();
   const t = dict(lang);
 
-  return (
-    <div className="min-h-svh pb-tabbar md:pb-0" id="top">
-      <Header site={site} lang={lang} onLangChange={changeLang} homeHref={`/s/${slug}`} menuHref={`/s/${slug}/menu`} />
-
-      <main>
-        <Hero site={site} lang={lang} />
-
-        {site.sections.features ? <Features site={site} /> : null}
-        {site.sections.about ? <About site={site} lang={lang} /> : null}
-        {site.sections.featured ? <Featured items={featured} currency={site.currency} lang={lang} /> : null}
-
-        {site.sections.menu ? (
+  const blocks = {
+    features: site.sections.features && <Features site={site} />,
+    about: site.sections.about && <About site={site} lang={lang} />,
+    featured: site.sections.featured && <Featured items={featured} currency={site.currency} lang={lang} />,
+    gallery: site.sections.gallery && <Gallery site={site} lang={lang} />,
+    hours: <HoursAndLocation site={site} lang={lang} />,
+    reserve: site.sections.reserve && site.reservation.enabled && <ReserveForm site={site} lang={lang} slug={slug} />,
+    menu: site.sections.menu && (
           <section id="menu" className="section-pad">
             <div className="container-x">
               <SectionHead eyebrow={t.menu} title={t.viewMenu} sub={site.brand.tagline} />
@@ -56,11 +53,16 @@ export default function HomeView({
               </div>
             </div>
           </section>
-        ) : null}
+    ),
+  };
+  return (
+    <div className="min-h-svh pb-tabbar md:pb-0" id="top">
+      <Header site={site} lang={lang} onLangChange={changeLang} homeHref={`/s/${slug}`} menuHref={`/s/${slug}/menu`} />
 
-        {site.sections.gallery ? <Gallery site={site} lang={lang} /> : null}
-        <HoursAndLocation site={site} lang={lang} />
-        {site.sections.reserve && site.reservation.enabled ? <ReserveForm site={site} lang={lang} slug={slug} /> : null}
+      <main>
+        <Hero site={site} lang={lang} />
+
+        {site.order.map(key => <Fragment key={key}>{blocks[key]}</Fragment>)}
       </main>
 
       <Footer site={site} lang={lang} menuHref={`/s/${slug}/menu`} />

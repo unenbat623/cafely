@@ -102,6 +102,10 @@ export default function ReservationTable({ reservations }: { reservations: Reser
                       </span>
                       <span className="text-xs">{new Date(r.createdAt + 28800000).toISOString().slice(0,16).replace("T"," ")}</span>
                     </div>
+                    {!!r.history?.length && <details className="mt-2 text-xs muted-text">
+                      <summary className="cursor-pointer">Төлөвийн түүх</summary>
+                      {r.history.map(value => STATUS[value as Reservation["status"]]?.label).join(" → ")}
+                    </details>}
                     {r.note ? (
                       <p className="mt-2 rounded-[calc(var(--radius)*0.5)] bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-3 py-2 text-sm">
                         {r.note}

@@ -1,6 +1,6 @@
 import { all, count, deepMerge, get, newId, run, seedMenu } from "./db";
 import { DEFAULT_SITE, type SiteSettings } from "./types";
-import { PRESETS } from "./theme";
+import { PRESETS, presetLayout } from "./theme";
 import { planById, type PlanId } from "./plans";
 import { slugify } from "./slug";
 
@@ -126,6 +126,7 @@ export async function createShop(opts: {
   settings.gallery = [];
   settings.theme = {
     ...settings.theme,
+    ...presetLayout(preset.id),
     preset: preset.id,
     mode: preset.mode,
     primary: preset.primary,

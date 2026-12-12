@@ -38,7 +38,7 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
 
   const stats = [
     { label: "Ангилал", value: categories.length, href: `/dashboard/${slug}/menu` },
-    { label: "Бүтээгдэхүүн", value: `${items.length}/${plan.maxItems === 2000 ? "∞" : plan.maxItems}`, href: `/dashboard/${slug}/menu` },
+    { label: "Бүтээгдэхүүн", value: `${items.length}/${plan.maxItems}`, href: `/dashboard/${slug}/menu` },
     { label: "Дууссан", value: items.filter((i) => !i.available).length, href: `/dashboard/${slug}/menu` },
     { label: "Шинэ захиалга", value: newRes.length, href: `/dashboard/${slug}/reservations` },
   ];
