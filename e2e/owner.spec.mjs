@@ -1,0 +1,84 @@
+import { test, expect } from "@playwright/test";
+import { DatabaseSync } from "node:sqlite";
+import { PNG } from "pngjs";
+import jsQR from "jsqr";
+
+test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page, browser }, info) => {
+  const slug = "cafe" + Date.now();
+  const dashboard = "/dashboard/" + slug;
+  const register = async (p, shop) => {
+    await p.goto("/register");
+    const password = crypto.randomUUID();
+    for (const [key, value] of Object.entries({ shopName: shop, name: "Test Owner", email: shop+"@example.org", password, confirm: password }))
+      await p.locator("input[name="+key+"]").fill(value);
+    await p.locator("button[type=submit]").click();
+    await p.waitForURL("**/dashboard/"+shop+"**", {timeout: 20000});
+  };
+  const shot = async name => {
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath(name+".png"), animations: "disabled" });
+  };
+  await register(page, slug);
+  await page.goto(dashboard+"/content");
+  await page.locator("main input:not([type=hidden])").first().fill("River Coffee");
+  await page.getByRole("button",{name:"Хадгалах",exact:true}).click();
+  await page.getByRole("button",{name:"Нийтлэх",exact:true}).click({timeout:10000});
+  await expect(page.getByText("River Coffee").filter({visible:true}).first()).toBeVisible({timeout:10000});
+  await page.goto(dashboard+"/menu");
+  const click = name => page.getByRole("button",{name,exact:true}).click({timeout:10000});
+  await click("Ангилал");
+  await page.locator("input[name=name]").fill("Coffee");
+  await click("Хадгалах");
+  await expect(page.getByText("Coffee",{exact:true}).first()).toBeVisible();
+  await click("Бүтээгдэхүүн нэмэх");
+  await page.locator("input[name=name]").fill("Flat White");
+  await page.locator("input[name=price]").fill("8500");
+  await page.locator("input[type=file]").first().setInputFiles("public/demo/latte.jpg");
+  await expect(page.locator("input[name=image]")).toHaveValue(/webp$/, {timeout:15000});
+  await click("Хадгалах");
+  await expect(page.getByText("Flat White").first()).toBeVisible();
+  const menu = new URL("/s/"+slug+"/menu",page.url()).href;
+  const qr = await page.request.get("/api/qr",{ params:{data:menu} });
+  const {data,width,height} = PNG.sync.read(await qr.body());
+  expect(jsQR(new Uint8ClampedArray(data),width,height)?.data).toBe(menu);
+  await page.goto(menu);
+  await expect(page.getByText("Flat White").first()).toBeVisible();
+  await page.goto("/s/"+slug);
+  await expect(page.locator("#reserve")).toHaveCount(0);
+  // A paid tenant fixture only in the isolated browser DB. No payment processing.
+  const db = new DatabaseSync("data/browser-test.db");
+  expect(db.prepare("UPDATE shops SET plan='basic' WHERE slug=?").run(slug).changes).toBe(1);
+  db.close();
+  await page.reload();
+  await page.locator("#reserve input[name=name]").fill("Guest Test");
+  await page.locator("#reserve input[name=phone]").fill("99000001");
+  await page.locator("#reserve input[name=date]").fill(new Date(Date.now()+172800000).toISOString().slice(0,10));
+  await page.locator("#reserve button[type=submit]").click();
+  await expect(page.locator("#reserve input[name=name]")).toHaveValue("");
+  await page.goto(dashboard+"/reservations");
+  await click("Батлах");
+  await expect(page.getByText("Баталгаажсан",{exact:true}).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button",{name:"Батлах",exact:true})).toHaveCount(0);
+  const second = await browser.newPage({baseURL:new URL(page.url()).origin});
+  await register(second, slug+"b");
+  expect((await second.request.get("/api/media?shop="+slug)).status()).toBe(403);
+  await second.goto(dashboard+"/reservations");
+  await expect(second).toHaveURL(/\/dashboard$/);
+  await expect(second.getByText("Guest Test")).toHaveCount(0);
+  await second.close();
+  for (const route of ["", "/theme","/contact","/qr","/gallery","/settings","/menu","/content","/reservations"]) {
+    expect((await page.goto(dashboard+route)).status()).toBe(200);
+  }
+  for (const [name,route] of Object.entries({landing:"/",dashboard,site:"/s/"+slug,menu,pricing:"/pricing",studio:dashboard+"/qr"})) {
+    await page.goto(route);
+    for (const width of [320,375,390,768,1024,1440,1920]) {
+      await page.setViewportSize({width,height:900});
+      await page.evaluate(()=>document.fonts.ready);
+      const actual = await page.evaluate(()=>document.documentElement.scrollWidth);
+      if (actual > width) console.log(name,width,await page.evaluate(()=>[...document.querySelectorAll("body *")].filter(x=>x.getBoundingClientRect().right>innerWidth+1).slice(0,5).map(x=>x.outerHTML.slice(0,110))));
+      expect.soft(actual,name).toBeLessThanOrEqual(width);
+      if ([390,1440].includes(width)) await shot(name+width);
+    }
+  }
+});
