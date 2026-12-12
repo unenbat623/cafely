@@ -400,7 +400,7 @@ export function ImagePicker({
       ) : null}
 
       <p className="mt-1.5 text-xs muted-text">
-        {hint ?? "JPG, PNG, WEBP, GIF, SVG, AVIF · автоматаар шахагдана"}
+        {hint ?? "JPG, PNG, WEBP, GIF, AVIF · 4 MB · автоматаар шахагдана"}
       </p>
 
       <input
