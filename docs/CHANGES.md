@@ -1,0 +1,129 @@
+# Implementation inventory
+
+Base 0c75f3b through 293db98. This inventory is the only subsequent file.
+
+## Commits
+
+- 15738ce Document repository risks, implementation sequence and release gates
+- f9062c9 Guard tenant reads and writes, hash sessions and restrict production services and plans
+- 2fb41a6 Pin HTTPS image destinations and decode bounded raster uploads before storage
+- 2787695 Validate Ulaanbaatar bookings and guard slot writes with database triggers
+- 7884a49 Replace animated hero with controlled template preview and improve editing and QR defaults
+- 84af6f5 Update framework, self-host variable fonts and clear unverified new shop details
+- 640c455 Resolve transitive advisories including nested Zod dependency
+- cd20259 Separate settings drafts from published sites and stabilize mobile and date rendering
+- 050855d Exercise database invariants, uploads, QR decoding and two-owner Chrome journey
+- c3e779d Add administrator-only account suspension, event history and database readiness
+- 5296ff7 Fix small screen overflow and replace decorative QR grid with a scannable menu example
+- 3135004 Add single-use password recovery primitives, invoice history and fail-closed reconciliation
+- eeba58c Enable section ordering, template layout defaults, shop switching and reservation history
+- aec99b4 Gate builds and browser tests with dependency and secret scans
+- f66a89e Check tenant and menu journeys across seven widths and capture Chrome evidence
+- fe5bf5f Offer available half-hour slots, summarize booking activity and make reordering atomic
+- 9a0785a Apply request-specific script nonces and verify publishing with uploaded hero media
+- 293db98 Record deployment safeguards, evidence, decisions and outstanding release gates
+
+## Changed files
+
+- M `.env.example`
+- A `.github/workflows/checks.yml`
+- M `.gitignore`
+- M `AGENTS.md`
+- M `README.md`
+- A `docs/ACCEPTANCE_CRITERIA.md`
+- A `docs/AUDIT.md`
+- A `docs/DEPLOYMENT.md`
+- A `docs/DESIGN_SYSTEM.md`
+- A `docs/IMPLEMENTATION_PLAN.md`
+- A `docs/PROGRESS.md`
+- A `docs/RELEASE_CHECKLIST.md`
+- A `docs/SECURITY_REPORT.md`
+- A `docs/TEST_REPORT.md`
+- A `docs/lighthouse.json`
+- A `docs/screenshots/dashboard1440.png`
+- A `docs/screenshots/dashboard390.png`
+- A `docs/screenshots/landing1440.png`
+- A `docs/screenshots/landing390.png`
+- A `docs/screenshots/menu1440.png`
+- A `docs/screenshots/menu390.png`
+- A `docs/screenshots/pricing1440.png`
+- A `docs/screenshots/pricing390.png`
+- A `docs/screenshots/site1440.png`
+- A `docs/screenshots/site390.png`
+- A `docs/screenshots/studio1440.png`
+- A `docs/screenshots/studio390.png`
+- A `e2e/owner.spec.mjs`
+- M `next.config.ts`
+- M `package-lock.json`
+- M `package.json`
+- A `playwright.config.ts`
+- M `public/sw.js`
+- M `src/actions/auth.ts`
+- M `src/actions/media.ts`
+- M `src/actions/menu.ts`
+- M `src/actions/reservations.ts`
+- M `src/actions/shop.ts`
+- A `src/app/admin/page.tsx`
+- A `src/app/api/billing/callback/route.ts`
+- A `src/app/api/health/route.ts`
+- M `src/app/api/media/route.ts`
+- M `src/app/api/qr/route.ts`
+- M `src/app/dashboard/[slug]/contact/page.tsx`
+- M `src/app/dashboard/[slug]/content/page.tsx`
+- M `src/app/dashboard/[slug]/gallery/page.tsx`
+- M `src/app/dashboard/[slug]/layout.tsx`
+- M `src/app/dashboard/[slug]/menu/page.tsx`
+- M `src/app/dashboard/[slug]/page.tsx`
+- M `src/app/dashboard/[slug]/qr/page.tsx`
+- M `src/app/dashboard/[slug]/reservations/page.tsx`
+- M `src/app/dashboard/[slug]/settings/page.tsx`
+- M `src/app/dashboard/[slug]/theme/page.tsx`
+- A `src/app/example/page.tsx`
+- M `src/app/globals.css`
+- M `src/app/layout.tsx`
+- M `src/app/login/page.tsx`
+- M `src/app/page.tsx`
+- M `src/app/pricing/page.tsx`
+- M `src/app/s/[slug]/app-icon/route.ts`
+- M `src/app/s/[slug]/layout.tsx`
+- M `src/app/s/[slug]/manifest/route.ts`
+- M `src/app/s/[slug]/menu/page.tsx`
+- M `src/app/s/[slug]/page.tsx`
+- M `src/components/admin/ContentEditor.tsx`
+- M `src/components/admin/ItemDialog.tsx`
+- M `src/components/admin/MenuManager.tsx`
+- M `src/components/admin/QrStudio.tsx`
+- M `src/components/admin/ReservationTable.tsx`
+- M `src/components/admin/ThemeEditor.tsx`
+- M `src/components/admin/ui.tsx`
+- M `src/components/dashboard/ShopSettingsPanel.tsx`
+- M `src/components/platform/Footer.tsx`
+- M `src/components/platform/Hero.tsx`
+- M `src/components/platform/LoginForm.tsx`
+- M `src/components/platform/Nav.tsx`
+- M `src/components/platform/PricingCards.tsx`
+- M `src/components/platform/PwaSetup.tsx`
+- M `src/components/platform/Sections.tsx`
+- M `src/components/platform/Templates.tsx`
+- M `src/components/site/Hero.tsx`
+- M `src/components/site/HomeView.tsx`
+- M `src/components/site/ReserveForm.tsx`
+- M `src/components/site/shared.tsx`
+- M `src/lib/auth.ts`
+- A `src/lib/billing.ts`
+- A `src/lib/booking.ts`
+- M `src/lib/data.ts`
+- M `src/lib/db.ts`
+- M `src/lib/fonts.ts`
+- A `src/lib/images.ts`
+- M `src/lib/plans.ts`
+- A `src/lib/recovery.ts`
+- A `src/lib/security.ts`
+- M `src/lib/shops.ts`
+- M `src/lib/storage.ts`
+- M `src/lib/theme.ts`
+- M `src/lib/types.ts`
+- M `src/lib/useDraft.ts`
+- M `src/lib/utils.ts`
+- M `src/proxy.ts`
+- A `tests/core.test.ts`
