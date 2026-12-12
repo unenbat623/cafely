@@ -135,5 +135,18 @@ export function readableOn(hex: string): string {
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
   });
   const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return L > 0.45 ? "#101010" : "#FFFFFF";
+  return L > 0.179 ? "#000000" : "#FFFFFF";
+}
+
+const layouts: Record<string, [ThemeConfig["heroStyle"], ThemeConfig["menuLayout"], number, number]> = {
+  espresso: ["image","grid",18,84], latte: ["split","grid",24,76],
+  matcha: ["minimal","list",16,54], noir: ["image","list",0,94],
+  sakura: ["split","list",32,72], ocean: ["image","compact",10,80],
+  sunset: ["split","grid",8,90], forest: ["image","grid",4,68],
+  berry: ["minimal","grid",28,60], nordic: ["minimal","compact",2,48],
+  vintage: ["split","compact",0,70], midnight: ["image","list",24,75],
+};
+export function presetLayout(id: string) {
+  const [heroStyle,menuLayout,radius,heroHeight] = layouts[id] ?? layouts.espresso;
+  return {heroStyle,menuLayout,radius,heroHeight};
 }

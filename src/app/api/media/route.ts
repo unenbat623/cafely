@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
   const slug = req.nextUrl.searchParams.get("shop") ?? "";
   const shop = await getShopBySlug(slug);
-  if (!shop) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (!shop || shop.status !== "active") return NextResponse.json({ error: "not found" }, { status: 404 });
   if (shop.ownerId !== user.id && user.role !== "admin") {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }

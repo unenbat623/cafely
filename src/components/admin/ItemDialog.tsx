@@ -47,12 +47,14 @@ export default function ItemDialog({
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <form
         action={action}
+        role="dialog" aria-modal="true" aria-labelledby="item-dialog-heading"
+        onKeyDown={event => { if (event.key === "Escape") onClose(); }}
         onClick={(e) => e.stopPropagation()}
         className="sheet-panel card max-h-[92svh] w-full max-w-2xl space-y-5 overflow-y-auto rounded-b-none rounded-t-3xl p-5 pt-2 sm:my-8 sm:max-h-[88svh] sm:rounded-card sm:p-6" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 1.25rem)" }}
       >
         <div className="sheet-grabber sm:hidden" />
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg font-bold">{item.id ? "Бүтээгдэхүүн засах" : "Шинэ бүтээгдэхүүн"}</h3>
+          <h3 id="item-dialog-heading" className="font-display text-lg font-bold">{item.id ? "Бүтээгдэхүүн засах" : "Шинэ бүтээгдэхүүн"}</h3>
           <button type="button" onClick={onClose} className="btn btn-ghost !p-2" aria-label="Хаах">
             <X size={17} />
           </button>

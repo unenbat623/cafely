@@ -12,9 +12,10 @@ export function telHref(phone: string) {
 
 /** Одоо нээлттэй эсэх (сервер/клиент хоёуланд) */
 export function openState(hours: SiteSettings["hours"], now = new Date()) {
-  const day = now.getDay();
+  now = new Date(now.valueOf() + 8 * 3600_000);
+  const day = now.getUTCDay();
   const today = hours.find((h) => h.day === day);
-  const minutes = now.getHours() * 60 + now.getMinutes();
+  const minutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   const toMin = (s: string) => {
     const [h, m] = s.split(":").map(Number);
     return (h || 0) * 60 + (m || 0);
@@ -47,7 +48,8 @@ export function mapsDirectionsUrl(s: SiteSettings) {
 export function mapEmbedUrl(s: SiteSettings) {
   if (s.contact.mapEmbed) {
     const m = /src="([^"]+)"/.exec(s.contact.mapEmbed);
-    return m ? m[1] : s.contact.mapEmbed;
+    const url = m ? m[1] : s.contact.mapEmbed;
+    if (/^https:\/\/(www|maps)\.google\.com\/maps(?:[/?]|$)/.test(url)) return url;
   }
   const { lat, lng, mapZoom, address } = s.contact;
   const q = lat && lng ? `${lat},${lng}` : address;

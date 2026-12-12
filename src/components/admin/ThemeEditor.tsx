@@ -1,10 +1,10 @@
 "use client";
 
-import { useTransition, type CSSProperties } from "react";
+import { useState, useTransition, type CSSProperties } from "react";
 import { toast } from "sonner";
 import { Check, RefreshCw } from "lucide-react";
 import { saveSettings } from "@/actions/shop";
-import { PRESETS, themeToCssVars, type ThemeConfig } from "@/lib/theme";
+import { PRESETS, presetLayout, themeToCssVars, type ThemeConfig } from "@/lib/theme";
 import { FONT_OPTIONS, fontStack } from "@/lib/fonts";
 import type { SiteSettings } from "@/lib/types";
 import { useDraft } from "@/lib/useDraft";
@@ -12,6 +12,7 @@ import { useShopSlug } from "./ShopProvider";
 import { Card, ColorInput, Field, Grid, Range, SaveBar, Select } from "./ui";
 
 export default function ThemeEditor({ site }: { site: SiteSettings }) {
+  const [width, setWidth] = useState(1280);
   const slug = useShopSlug();
   const { draft, update, dirty, commit, setDraft } = useDraft<ThemeConfig>(site.theme);
   const [, startTransition] = useTransition();
@@ -21,6 +22,7 @@ export default function ThemeEditor({ site }: { site: SiteSettings }) {
     if (!p) return;
     setDraft((d) => ({
       ...d,
+      ...presetLayout(p.id),
       preset: p.id,
       mode: p.mode,
       primary: p.primary,
@@ -167,8 +169,12 @@ export default function ThemeEditor({ site }: { site: SiteSettings }) {
         </div>
       </Card>
 
-      <Card title="Урьдчилан харах" desc="Сайт яг ингэж харагдана">
-        <Preview theme={draft} site={site} />
+      <Card title="Урьдчилан харах" desc="Өнгө, фонтын жишээ">
+        <div className="mb-4 flex flex-wrap gap-2">
+          {[390, 768, 1280].map(size => <button key={size} type="button" aria-pressed={width === size}
+            className={width === size ? "btn btn-primary" : "btn btn-ghost"} onClick={() => setWidth(size)}>{size}px</button>)}
+        </div>
+        <div className="mx-auto" style={{ maxWidth: width }}><Preview theme={draft} site={site} /></div>
       </Card>
 
       <SaveBar

@@ -3,14 +3,14 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireShop, requireUser } from "@/lib/auth";
-import { deepMerge } from "@/lib/db";
+import { deepMerge, run } from "@/lib/db";
 import {
   createShop, deleteShop as removeShop, listShopsByOwner, readSettings,
-  renameSlug, setPlan, writeSettings,
+  renameSlug, planLimits, writeSettings, slugify,
 } from "@/lib/shops";
 import { DEFAULT_SITE, siteSchema, type SiteSettings } from "@/lib/types";
-import { PRESETS } from "@/lib/theme";
-import type { PlanId } from "@/lib/plans";
+import { PRESETS, presetLayout } from "@/lib/theme";
+
 import type { ActionState } from "./auth";
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
@@ -25,8 +25,10 @@ const refresh = (slug: string) => {
 export async function createShopAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
   const name = String(formData.get("name") ?? "").trim();
-  if (name.length < 2) return { error: "Дэлгүүрийн нэрээ бичнэ үү" };
-  if ((await listShopsByOwner(user.id)).length >= 20) return { error: "Дэлгүүрийн тоо хязгаарт хүрсэн байна" };
+  if (name.length < 2 || name.length > 80) return { error: "Дэлгүүрийн нэрээ бичнэ үү" };
+  const shops = await listShopsByOwner(user.id);
+  const max = Math.max(1, ...shops.map(s => s.plan === "pro" ? 20 : s.plan === "basic" ? 3 : 1));
+  if (shops.length >= max) return { error: "Дэлгүүрийн тоо хязгаарт хүрсэн байна" };
 
   const shop = await createShop({
     ownerId: user.id,
@@ -51,6 +53,7 @@ export async function saveSettings(slug: string, patch: DeepPartial<SiteSettings
     const first = parsed.error.issues[0];
     return { error: `${first.path.join(".")}: ${first.message}` };
   }
+  if (parsed.data.gallery.length > planLimits(shop).maxGallery) return { error: "Зургийн цомгийн хязгаарт хүрсэн байна" };
   await writeSettings(shop.id, parsed.data);
   refresh(slug);
   return { ok: true, message: "Хадгаллаа" };
@@ -62,7 +65,7 @@ export async function applyPresetAction(slug: string, presetId: string): Promise
   if (!p) return { error: "Загвар олдсонгүй" };
   const settings = await readSettings(shop.id);
   settings.theme = {
-    ...settings.theme,
+    ...settings.theme, ...presetLayout(p.id),
     preset: p.id, mode: p.mode, primary: p.primary, accent: p.accent, bg: p.bg,
     surface: p.surface, text: p.text, muted: p.muted, headingFont: p.headingFont, bodyFont: p.bodyFont,
   };
@@ -86,6 +89,7 @@ export async function importSettingsAction(slug: string, json: string): Promise<
     const data = JSON.parse(json);
     const parsed = siteSchema.safeParse(deepMerge(DEFAULT_SITE, data.settings ?? data.site ?? data));
     if (!parsed.success) return { error: "Файлын бүтэц тохирохгүй байна" };
+    if (parsed.data.gallery.length > planLimits(shop).maxGallery) return { error: "Зургийн цомгийн хязгаарт хүрсэн байна" };
     await writeSettings(shop.id, parsed.data);
     refresh(slug);
     return { ok: true, message: "Импортлолоо" };
@@ -98,7 +102,7 @@ export async function importSettingsAction(slug: string, json: string): Promise<
 
 export async function renameSlugAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const slug = String(formData.get("slug") ?? "");
-  const next = String(formData.get("next") ?? "");
+  const next = slugify(String(formData.get("next") ?? ""));
   const { shop } = await requireShop(slug);
   const err = await renameSlug(shop.id, next);
   if (err) return { error: err };
@@ -106,16 +110,20 @@ export async function renameSlugAction(_prev: ActionState, formData: FormData): 
   redirect(`/dashboard/${next}/settings`);
 }
 
-export async function changePlanAction(slug: string, plan: PlanId): Promise<ActionState> {
-  const { shop } = await requireShop(slug);
-  await setPlan(shop.id, plan);
-  refresh(slug);
-  return { ok: true, message: "Багц шинэчлэгдлээ" };
-}
 
 export async function deleteShopAction(slug: string): Promise<ActionState> {
   const { shop } = await requireShop(slug);
   await removeShop(shop.id);
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard");
+}
+
+export async function publishSettings(slug: string) {
+  const { shop } = await requireShop(slug);
+  const draft = siteSchema.parse(await readSettings(shop.id));
+  if (draft.gallery.length > planLimits(shop).maxGallery) throw Error("Gallery limit");
+  await run(`UPDATE shops SET settings = ?, name = ?, updated_at = ?
+    WHERE id = ? AND EXISTS (SELECT 1 FROM site_drafts WHERE shop_id = ? AND settings = ?)`,
+    [JSON.stringify(draft), draft.brand.name, Date.now(), shop.id, shop.id, JSON.stringify(draft)]);
+  refresh(slug);
 }

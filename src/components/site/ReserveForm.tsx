@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { CalendarCheck, Send } from "lucide-react";
 import { toast } from "sonner";
-import { createReservation } from "@/actions/reservations";
+import { availableTimes, createReservation } from "@/actions/reservations";
 import type { ActionState } from "@/actions/auth";
 import type { SiteSettings } from "@/lib/types";
 import { dict, type Lang } from "@/lib/i18n";
@@ -34,7 +34,27 @@ export default function ReserveForm({ site, lang, slug }: { site: SiteSettings; 
     }
   }, [state]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ulaanbaatar" });
+
+  const [date, setDate] = useState(today);
+  const [guests,setGuests] = useState(Math.min(2,site.reservation.maxGuests));
+  const [options,setOptions] = useState<{ key:string; times:string[]; failed?:boolean }>();
+  const key = date + "/" + guests;
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      availableTimes(slug,date,guests).then(times => {
+        if (active) setOptions({key,times});
+      }).catch(() => {
+        if (active) setOptions({key,times:[],failed:true});
+      });
+    },150);
+    return () => { active = false; clearTimeout(timer); };
+  },[date,guests,key,slug,state]);
+  const ready = options?.key === key;
+  const prompt = !ready ? "…" : options.failed ? (lang === "mn" ? "Алдаа гарлаа" : "Could not load times")
+    : options.times.length ? (lang === "mn" ? "Цагаа сонгох" : "Choose time")
+    : (lang === "mn" ? "Сул цаг алга" : "No times available");
 
   return (
     <section id="reserve" className="section-pad">
@@ -60,15 +80,18 @@ export default function ReserveForm({ site, lang, slug }: { site: SiteSettings; 
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">{t.date}</span>
-                <input name="date" type="date" min={today} defaultValue={today} className="field" />
+                <input required name="date" type="date" min={today} value={date} onChange={e => setDate(e.target.value)} className="field" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">{t.time}</span>
-                <input name="time" type="time" defaultValue="19:00" className="field" />
+                <select key={key} required name="time" defaultValue="" className="field">
+                  <option value="">{prompt}</option>
+                  {ready && options.times.map(time => <option key={time} value={time}>{time}</option>)}
+                </select>
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">{t.guests}</span>
-                <select name="guests" defaultValue="2" className="field">
+                <select name="guests" value={guests} onChange={e=>setGuests(Number(e.target.value))} className="field">
                   {Array.from({ length: site.reservation.maxGuests }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
                       {n} {t.person}

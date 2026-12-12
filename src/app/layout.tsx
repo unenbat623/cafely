@@ -1,8 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 import { Toaster } from "sonner";
+import "@fontsource-variable/comfortaa/index.css";
+import "@fontsource-variable/cormorant-garamond/index.css";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/lora/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/montserrat/index.css";
+import "@fontsource-variable/nunito/index.css";
+import "@fontsource-variable/oswald/index.css";
+import "@fontsource-variable/playfair-display/index.css";
+import "@fontsource-variable/rubik/index.css";
 import "./globals.css";
 import { FONT_CLASSNAMES, fontStack } from "@/lib/fonts";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
@@ -31,13 +43,13 @@ export const viewport: Viewport = {
 };
 
 const PLATFORM_FONTS: CSSProperties = {
-  "--font-heading": fontStack("Montserrat"),
-  "--font-body": fontStack("Manrope"),
+  "--font-heading": fontStack("Inter"),
+  "--font-body": fontStack("Inter"),
 } as CSSProperties;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="mn" className={FONT_CLASSNAMES} style={PLATFORM_FONTS} suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang="mn" className={FONT_CLASSNAMES} style={PLATFORM_FONTS} suppressHydrationWarning>
       <body className="min-h-svh antialiased">
         {children}
         <Toaster

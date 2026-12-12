@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 const COMPARE: Array<{ label: string; free: string; basic: string; pro: string }> = [
-  { label: "Дэлгүүрийн тоо", free: "1", basic: "3", pro: "Хязгааргүй" },
-  { label: "Бүтээгдэхүүн", free: "30", basic: "200", pro: "Хязгааргүй" },
+  { label: "Дэлгүүрийн тоо", free: "1", basic: "3", pro: "20" },
+  { label: "Бүтээгдэхүүн", free: "30", basic: "200", pro: "2000" },
   { label: "Дизайн загвар", free: "12", basic: "12", pro: "12" },
   { label: "QR цэс", free: "✓", basic: "✓", pro: "✓" },
   { label: "Google Maps", free: "✓", basic: "✓", pro: "✓" },
@@ -43,7 +43,7 @@ export default async function PricingPage() {
               Бизнестээ <span className="gradient-text">тохирсон багц</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl leading-relaxed muted-text">
-              Үнэгүй эхэл. Хэзээ ч цуцлаж болно, нуугдмал төлбөр байхгүй.
+              Одоогоор зөвхөн Эхлэл багцад бүртгүүлэх боломжтой.
             </p>
           </div>
         </section>

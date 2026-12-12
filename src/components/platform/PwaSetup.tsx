@@ -102,7 +102,7 @@ export default function PwaSetup({ label = "Cafely", scope = "/" }: { label?: st
     <div
       className="fixed inset-x-3 z-[90] sm:left-auto sm:right-5 sm:w-80"
       style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${scope === "/" ? "1rem" : "5.5rem"})` }}
-      role="dialog"
+      role="dialog" aria-label={label + " апп суулгах"}
     >
       <div className="glass-panel flex items-start gap-3 rounded-2xl p-4 shadow-2xl ring-soft">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[linear-gradient(135deg,var(--brand),var(--accent))] text-lg">

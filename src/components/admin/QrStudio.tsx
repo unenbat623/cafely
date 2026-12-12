@@ -23,23 +23,26 @@ export default function QrStudio({
   brandName,
   tagline,
   primary,
+  canonical,
   logoUrl,
 }: {
   slug: string;
   brandName: string;
   tagline: string;
   primary: string;
+  canonical?: string;
   logoUrl?: string;
 }) {
-  const origin = useOrigin();
+  const current = useOrigin();
+  const origin = canonical || current;
 
   const [target, setTarget] = useState<Target>("menu");
   const [custom, setCustom] = useState("");
   const [size, setSize] = useState(800);
-  const [margin, setMargin] = useState(2);
+  const [margin, setMargin] = useState(4);
   const [dark, setDark] = useState("#111111");
   const [light, setLight] = useState("#ffffff");
-  const [logoMode, setLogoMode] = useState<LogoMode>(logoUrl ? "brand" : "emoji");
+  const [logoMode, setLogoMode] = useState<LogoMode>("none");
   const [emoji, setEmoji] = useState("☕");
 
   const [template, setTemplate] = useState<Template>("framed");
@@ -95,7 +98,10 @@ export default function QrStudio({
         }
         if (reqId.current === id) setCards(out);
       } catch {
-        if (reqId.current === id) toast.error("QR үүсгэхэд алдаа гарлаа");
+        if (reqId.current === id) {
+          setCards([]);
+          toast.error("QR үүсгэсэнгүй. Өнгөний ялгаа болон холбоосоо шалгана уу.");
+        }
       } finally {
         if (reqId.current === id) setBusy(false);
       }
@@ -116,8 +122,8 @@ export default function QrStudio({
   };
 
   const downloadSvg = async () => {
-    if (!baseUrl) return;
-    const p = new URLSearchParams({ data: baseUrl, size: String(size), margin: String(margin), dark, light, ec, format: "svg" });
+    if (!cards.length) return;
+    const p = new URLSearchParams({ data: cards[0].url, size: String(size), margin: String(margin), dark, light, ec, format: "svg" });
     const res = await fetch(`/api/qr?${p}`);
     if (!res.ok) return toast.error("Татаж чадсангүй");
     const blob = await res.blob();
@@ -171,7 +177,7 @@ export default function QrStudio({
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <Range label="Нягтрал" value={size} onChange={setSize} min={300} max={2000} step={50} suffix="px" />
-              <Range label="Хүрээний зай" value={margin} onChange={setMargin} min={0} max={6} />
+              <Range label="Хүрээний зай" value={margin} onChange={setMargin} min={4} max={6} />
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -297,7 +303,7 @@ export default function QrStudio({
             <button type="button" onClick={downloadPng} disabled={busy || !cards.length} className="btn btn-gradient !py-3 text-sm disabled:opacity-50">
               <Download size={15} /> PNG
             </button>
-            <button type="button" onClick={downloadSvg} disabled={busy || !baseUrl} className="btn btn-ghost !py-3 text-sm disabled:opacity-50">
+            <button type="button" onClick={downloadSvg} disabled={busy || !cards.length} className="btn btn-ghost !py-3 text-sm disabled:opacity-50">
               <Download size={15} /> SVG
             </button>
             <button

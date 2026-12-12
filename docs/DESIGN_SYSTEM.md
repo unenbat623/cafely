@@ -1,0 +1,4 @@
+# Cafely interface
+Platform colors follow system appearance in src/app/globals.css. Light surfaces use #F8F9FC and white, ink #111827 and action #4952D6. Dark surfaces use #10121C and #1A1E2C. Inter Variable is self-hosted with Cyrillic coverage. Tenant wrappers define independent font, text, surface and brand values. Twelve preset configurations combine image, split or minimal headers with grid, compact or list menus and different spacing.
+
+Use the shared field, button, card and focus styles, admin Field, Grid, SaveBar and ImagePicker components. Prefer one primary action per form. Maintain mobile tap space and readable text at 320px. Hero preview changes on request. Keep motion optional. The editor width presets constrain a sample preview, not an embedded browser. Remaining work includes full keyboard trapping, dark-state contrast review, loading states and component documentation.

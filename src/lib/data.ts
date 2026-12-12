@@ -71,19 +71,19 @@ export async function moveCategory(shopId: string, id: string, dir: -1 | 1) {
   const j = i + dir;
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
-  for (const [idx, c] of list.entries()) {
-    await run("UPDATE categories SET sort = ? WHERE id = ? AND shop_id = ?", [idx + 1, c.id, shopId]);
-  }
+  await run(`UPDATE categories SET sort=ordering.key+1 FROM json_each(?) ordering
+    WHERE categories.shop_id=? AND categories.id=ordering.value`, [JSON.stringify(list.map(c=>c.id)),shopId]);
 }
 
 /* -------------------------------------------------------------- Бараа */
 
 export async function listItems(
   shopId: string,
-  opts: { onlyAvailable?: boolean; categoryId?: string } = {},
+  opts: { publicOnly?: boolean; onlyAvailable?: boolean; categoryId?: string } = {},
 ): Promise<MenuItem[]> {
   const where = ["shop_id = ?"];
   const args: Array<string | number> = [shopId];
+  if (opts.publicOnly) where.push("category_id IN (SELECT id FROM categories WHERE visible = 1 AND shop_id = items.shop_id)");
   if (opts.onlyAvailable) where.push("available = 1");
   if (opts.categoryId) {
     where.push("category_id = ?");
@@ -95,7 +95,7 @@ export async function listItems(
 
 export async function listFeatured(shopId: string, limit = 6): Promise<MenuItem[]> {
   const rows = await all<ItemRow>(
-    "SELECT * FROM items WHERE shop_id = ? AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?",
+    "SELECT * FROM items WHERE shop_id = ? AND category_id IN (SELECT id FROM categories WHERE visible = 1 AND shop_id = items.shop_id) AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?",
     [shopId, limit],
   );
   return rows.map(toItem);
@@ -140,6 +140,7 @@ export async function deleteItem(shopId: string, id: string) {
 }
 
 export async function toggleItemField(shopId: string, id: string, field: "available" | "featured") {
+  if (field !== "available" && field !== "featured") throw new Error("Invalid field");
   await run(`UPDATE items SET ${field} = 1 - ${field} WHERE id = ? AND shop_id = ?`, [id, shopId]);
 }
 
@@ -151,9 +152,9 @@ export async function moveItem(shopId: string, id: string, dir: -1 | 1) {
   const j = i + dir;
   if (j < 0 || j >= siblings.length) return;
   [siblings[i], siblings[j]] = [siblings[j], siblings[i]];
-  for (const [idx, x] of siblings.entries()) {
-    await run("UPDATE items SET sort = ? WHERE id = ? AND shop_id = ?", [idx + 1, x.id, shopId]);
-  }
+  await run(`UPDATE items SET sort=ordering.key+1 FROM json_each(?) ordering
+    WHERE items.shop_id=? AND items.category_id=? AND items.id=ordering.value`,
+    [JSON.stringify(siblings.map(x=>x.id)),shopId,item.categoryId]);
 }
 
 export async function nextSort(shopId: string, table: "categories" | "items", categoryId?: string): Promise<number> {
@@ -167,7 +168,7 @@ export async function nextSort(shopId: string, table: "categories" | "items", ca
 /* ----------------------------------------------------------- Захиалга */
 
 export async function listReservations(shopId: string): Promise<Reservation[]> {
-  const rows = await all("SELECT * FROM reservations WHERE shop_id = ? ORDER BY created_at DESC LIMIT 500", [shopId]);
+  const rows = await all("SELECT *, (SELECT group_concat(status, '|') FROM (SELECT status FROM reservation_history WHERE reservation_id=reservations.id ORDER BY rowid)) AS history FROM reservations WHERE shop_id = ? ORDER BY created_at DESC LIMIT 500", [shopId]);
   return rows.map((r) => ({
     id: s(r.id),
     createdAt: n(r.created_at),
@@ -178,23 +179,24 @@ export async function listReservations(shopId: string): Promise<Reservation[]> {
     guests: n(r.guests),
     note: s(r.note),
     status: s(r.status) as Reservation["status"],
+    history: s(r.history).split("|").filter(Boolean),
   }));
 }
 
 export async function addReservation(
   shopId: string,
   r: Omit<Reservation, "id" | "createdAt" | "status">,
-): Promise<string> {
+): Promise<string | null> {
   const id = newId("r-");
-  await run(
-    "INSERT INTO reservations (id, shop_id, created_at, name, phone, date, time, guests, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')",
+  const saved = await get(
+    "INSERT INTO reservations (id, shop_id, created_at, name, phone, date, time, guests, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new') RETURNING id",
     [id, shopId, Date.now(), r.name, r.phone, r.date, r.time, r.guests, r.note],
   );
-  return id;
+  return saved ? id : null;
 }
 
 export async function setReservationStatus(shopId: string, id: string, status: Reservation["status"]) {
-  await run("UPDATE reservations SET status = ? WHERE id = ? AND shop_id = ?", [status, id, shopId]);
+  return get("UPDATE reservations SET status = ? WHERE id = ? AND shop_id = ? RETURNING id", [status, id, shopId]);
 }
 
 export async function deleteReservation(shopId: string, id: string) {

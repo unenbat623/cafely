@@ -1,3 +1,4 @@
+import { validateServices } from "./security";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -71,16 +72,24 @@ async function createSqliteDriver(file: string): Promise<Driver> {
       db.prepare(sql).run(...args);
     },
     async runMany(statements) {
-      for (const sql of statements) db.exec(sql);
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const sql of statements) db.exec(sql);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
     },
   };
 }
 
 async function init(): Promise<Driver> {
+  validateServices(process.env);
   const url = process.env.TURSO_DATABASE_URL;
   const defaultFile =
     process.env.DATABASE_FILE ||
-    (process.env.VERCEL ? "/tmp/app.db" : path.join(process.cwd(), "data", "app.db"));
+    path.join(process.cwd(), "data", "app.db");
   const driver =
     url && !url.startsWith("file:")
       ? await createTursoDriver(url, process.env.TURSO_AUTH_TOKEN)
@@ -89,12 +98,24 @@ async function init(): Promise<Driver> {
         );
 
   await driver.runMany(SCHEMA);
-  await seedDemo(driver);
+  if (driver.kind === "sqlite" && process.env.NODE_ENV === "development" && process.env.SEED_DEMO === "1") {
+    await driver.run("BEGIN IMMEDIATE", []);
+    try {
+      await seedDemo(driver);
+      await driver.run("COMMIT", []);
+    } catch (error) {
+      await driver.run("ROLLBACK", []);
+      throw error;
+    }
+  }
   return driver;
 }
 
 function driver(): Promise<Driver> {
-  if (!globalThis.__cafelyDriver) globalThis.__cafelyDriver = init();
+  if (!globalThis.__cafelyDriver) globalThis.__cafelyDriver = init().catch((error) => {
+    globalThis.__cafelyDriver = undefined;
+    throw error;
+  });
   return globalThis.__cafelyDriver;
 }
 
@@ -145,6 +166,10 @@ const SCHEMA: string[] = [
      updated_at INTEGER NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_shops_owner ON shops(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS site_drafts (
+     shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE, settings TEXT NOT NULL)`,
+  `CREATE TRIGGER IF NOT EXISTS publish_site AFTER UPDATE OF settings ON shops
+   BEGIN DELETE FROM site_drafts WHERE shop_id = NEW.id; END`,
   `CREATE TABLE IF NOT EXISTS categories (
      id      TEXT PRIMARY KEY,
      shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
@@ -186,6 +211,20 @@ const SCHEMA: string[] = [
      status     TEXT NOT NULL DEFAULT 'new'
    )`,
   `CREATE INDEX IF NOT EXISTS idx_reservations_shop ON reservations(shop_id)`,
+  `CREATE INDEX IF NOT EXISTS reservation_slots ON reservations(shop_id,date,time,status)`,
+  `CREATE TABLE IF NOT EXISTS reservation_history (
+    reservation_id TEXT REFERENCES reservations(id) ON DELETE CASCADE, status TEXT, changed_at INTEGER)`,
+  ...["INSERT", "UPDATE OF status"].flatMap((operation, i) => [
+    `CREATE TRIGGER IF NOT EXISTS guard_slot_${i} BEFORE ${operation} ON reservations
+     WHEN NEW.status IN ('new','confirmed') AND EXISTS (
+       SELECT 1 FROM reservations WHERE shop_id=NEW.shop_id AND date=NEW.date AND time=NEW.time
+       AND status IN ('new','confirmed') AND id<>NEW.id
+       GROUP BY shop_id HAVING max(phone=NEW.phone)=1 OR sum(guests)+NEW.guests >
+       (SELECT coalesce(json_extract(settings,'$.reservation.maxGuests'),20) FROM shops WHERE id=NEW.shop_id))
+     BEGIN SELECT RAISE(IGNORE); END`,
+    `CREATE TRIGGER IF NOT EXISTS record_slot_${i} AFTER ${operation} ON reservations
+     BEGIN INSERT INTO reservation_history VALUES (NEW.id,NEW.status,unixepoch()); END`,
+  ]),
   `CREATE TABLE IF NOT EXISTS media (
      id         TEXT PRIMARY KEY,
      shop_id    TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
@@ -201,6 +240,45 @@ const SCHEMA: string[] = [
      expires_at INTEGER NOT NULL,
      created_at INTEGER NOT NULL
    )`,
+  ...["INSERT", "UPDATE OF category_id, shop_id"].map((operation, i) =>
+    `CREATE TRIGGER IF NOT EXISTS item_owner_${i} BEFORE ${operation} ON items
+     WHEN NOT EXISTS (SELECT 1 FROM categories WHERE id = NEW.category_id AND shop_id = NEW.shop_id)
+     BEGIN SELECT RAISE(ABORT, 'Invalid category'); END`),
+  `CREATE TRIGGER IF NOT EXISTS item_limit BEFORE INSERT ON items
+   WHEN (SELECT COUNT(*) FROM items WHERE shop_id = NEW.shop_id) >=
+   (SELECT CASE plan WHEN 'pro' THEN 2000 WHEN 'basic' THEN 200 ELSE 30 END FROM shops WHERE id = NEW.shop_id)
+   BEGIN SELECT RAISE(ABORT, 'Menu limit'); END`,
+  `CREATE TRIGGER IF NOT EXISTS shop_limit BEFORE INSERT ON shops
+   WHEN (SELECT count(*) FROM shops WHERE owner_id = NEW.owner_id) >=
+   (SELECT coalesce(max(CASE plan WHEN 'pro' THEN 20 WHEN 'basic' THEN 3 ELSE 1 END),1) FROM shops WHERE owner_id = NEW.owner_id)
+   BEGIN SELECT RAISE(ABORT, 'Shop limit'); END`,
+  `CREATE TABLE IF NOT EXISTS access_events (
+    id INTEGER PRIMARY KEY, actor TEXT NOT NULL, target TEXT NOT NULL,
+    action TEXT CHECK(action IN ('suspend','restore')), created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS suspended (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE)`,
+  `CREATE TRIGGER IF NOT EXISTS suspend_owner AFTER INSERT ON access_events WHEN NEW.action='suspend'
+   BEGIN INSERT OR IGNORE INTO suspended VALUES (NEW.target);
+   DELETE FROM sessions WHERE user_id=NEW.target; END`,
+  `CREATE TRIGGER IF NOT EXISTS restore_owner AFTER INSERT ON access_events WHEN NEW.action='restore'
+   BEGIN DELETE FROM suspended WHERE user_id=NEW.target; END`,
+  `CREATE TABLE IF NOT EXISTS password_resets(
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, digest TEXT UNIQUE, expires INTEGER NOT NULL)`,
+  `CREATE TRIGGER IF NOT EXISTS credentials_changed AFTER UPDATE OF hash ON users
+   BEGIN DELETE FROM password_resets WHERE user_id=NEW.id; DELETE FROM sessions WHERE user_id=NEW.id; END`,
+  `CREATE TABLE IF NOT EXISTS invoices (
+    reference TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE RESTRICT,
+    plan TEXT NOT NULL CHECK(plan IN ('basic','pro')), amount INTEGER NOT NULL CHECK(amount>0),
+    invoice TEXT UNIQUE NOT NULL, expires_at INTEGER NOT NULL, payment TEXT UNIQUE, paid_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS subscriptions (
+    shop_id TEXT PRIMARY KEY REFERENCES shops(id), plan TEXT NOT NULL, paid_until INTEGER NOT NULL)`,
+  `CREATE TRIGGER IF NOT EXISTS apply_invoice AFTER UPDATE OF paid_at ON invoices
+   WHEN OLD.paid_at IS NULL AND NEW.paid_at IS NOT NULL AND NEW.payment IS NOT NULL
+   BEGIN INSERT INTO subscriptions VALUES(NEW.shop_id,NEW.plan,NEW.paid_at+2592000000)
+     ON CONFLICT(shop_id) DO UPDATE SET plan=NEW.plan,paid_until=max(paid_until,NEW.paid_at)+2592000000;
+     UPDATE shops SET plan=NEW.plan,updated_at=NEW.paid_at WHERE id=NEW.shop_id; END`,
+  `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, hits INTEGER NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_attempts_until ON attempts(until_ms)`,
+  `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
 ];
 
@@ -222,12 +300,12 @@ export const newId = (prefix: string) =>
 /* ------------------------------------------------------- Жишээ дэлгүүр */
 
 async function seedDemo(d: Driver) {
-  if (process.env.SEED_DEMO === "0") return;
+  if (process.env.NODE_ENV !== "development" || d.kind !== "sqlite" || process.env.SEED_DEMO !== "1") return;
+  const { DEMO_EMAIL: email, DEMO_PASSWORD: password } = process.env;
+  if (!email || !password || password.length < 12) throw new Error("Local demo credentials required");
   const rows = await d.all("SELECT COUNT(*) AS n FROM users", []);
   if (Number(rows[0]?.n ?? 0) > 0) return;
 
-  const email = process.env.DEMO_EMAIL || "demo@cafely.mn";
-  const password = process.env.DEMO_PASSWORD || "demo1234";
   const { salt, hash } = hashPassword(password);
   const userId = newId("u-");
   await d.run(
@@ -249,7 +327,6 @@ async function seedDemo(d: Driver) {
   );
 
   await seedMenuWith(d, shopId);
-  console.log(`\n  ☕  Cafely — жишээ дэлгүүр бэлэн: /s/aroma\n  👤  ${email} / ${password}\n`);
 }
 
 function pickPreset(p: Preset) {
@@ -259,7 +336,7 @@ function pickPreset(p: Preset) {
   };
 }
 
-const SEED_CATEGORIES: Array<[string, string, string, string, number]> = [
+export const SEED_CATEGORIES: Array<[string, string, string, string, number]> = [
   ["coffee", "Кофе", "Coffee", "☕", 1],
   ["tea", "Цай & Бусад", "Tea & More", "🍵", 2],
   ["breakfast", "Өглөөний цай", "Breakfast", "🍳", 3],
@@ -282,7 +359,7 @@ type SeedItem = {
 };
 
 /** Зургууд public/demo/ дотор — Openverse-ээс сонгосон CC0 / олон нийтийн эзэмшлийн гэрэл зураг */
-const SEED_ITEMS: SeedItem[] = [
+export const SEED_ITEMS: SeedItem[] = [
   { cat: "coffee", name: "Эспрессо", nameEn: "Espresso", desc: "Давхар шот, 100% арабика", descEn: "Double shot, 100% arabica", price: 4500, oldPrice: 0, image: "/demo/espresso.jpg", tags: '["popular","hot"]', featured: 1, sort: 1 },
   { cat: "coffee", name: "Американо", nameEn: "Americano", desc: "Халуун ус нэмсэн эспрессо", descEn: "Espresso with hot water", price: 5000, oldPrice: 0, image: "/demo/americano.jpg", tags: '["hot"]', featured: 0, sort: 2 },
   { cat: "coffee", name: "Капучино", nameEn: "Cappuccino", desc: "Зөөлөн хөөс, шинэхэн сүү", descEn: "Silky foam, fresh milk", price: 7500, oldPrice: 0, image: "/demo/cappuccino.jpg", tags: '["popular"]', featured: 1, sort: 3 },
@@ -341,7 +418,8 @@ export function deepMerge<T>(base: T, patch: unknown): T {
   }
   const out: Plain = { ...(base as Plain) };
   for (const [k, v] of Object.entries(patch as Plain)) {
-    out[k] = k in out ? deepMerge((base as Plain)[k], v) : v;
+    if (["__proto__", "prototype", "constructor"].includes(k)) continue;
+    out[k] = Object.hasOwn(out, k) ? deepMerge((base as Plain)[k], v) : v;
   }
   return out as T;
 }

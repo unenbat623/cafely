@@ -1,3 +1,5 @@
+import { digest } from "./security";
+import { redirect } from "next/navigation";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { all, get, hashPassword, newId, run, verifyPassword } from "./db";
@@ -50,7 +52,7 @@ export async function getUserById(id: string): Promise<User | null> {
 }
 
 export async function authenticate(email: string, password: string): Promise<User | null> {
-  const row = await get<UserRow>("SELECT * FROM users WHERE email = ?", [normalizeEmail(email)]);
+  const row = await get<UserRow>("SELECT * FROM users WHERE email = ? AND id NOT IN (SELECT user_id FROM suspended)", [normalizeEmail(email)]);
   if (!row || !verifyPassword(password, String(row.salt), String(row.hash))) return null;
   return toUser(row);
 }
@@ -76,7 +78,7 @@ export async function startSession(userId: string) {
   const token = crypto.randomBytes(32).toString("hex");
   const expires = Date.now() + TTL_MS;
   await run("INSERT INTO sessions (token, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)", [
-    token, userId, expires, Date.now(),
+    digest(token), userId, expires, Date.now(),
   ]);
 
   const jar = await cookies();
@@ -92,7 +94,7 @@ export async function startSession(userId: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  if (token) await run("DELETE FROM sessions WHERE token = ?", [token]);
+  if (token) await run("DELETE FROM sessions WHERE token = ?", [digest(token)]);
   jar.delete(COOKIE);
 }
 
@@ -101,8 +103,8 @@ export async function currentUser(): Promise<User | null> {
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
   const rows = await all<UserRow>(
-    "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?",
-    [token, Date.now()],
+    "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ? AND u.id NOT IN (SELECT user_id FROM suspended)",
+    [digest(token), Date.now()],
   );
   return rows[0] ? toUser(rows[0]) : null;
 }
@@ -117,7 +119,32 @@ export async function requireUser(): Promise<User> {
 export async function requireShop(slug: string): Promise<{ user: User; shop: Shop }> {
   const user = await requireUser();
   const shop = await getShopBySlug(slug);
-  if (!shop) throw new Error("Дэлгүүр олдсонгүй");
+  if (!shop || shop.status !== "active") throw new Error("Дэлгүүр олдсонгүй");
   if (shop.ownerId !== user.id && user.role !== "admin") throw new Error("Танд энэ дэлгүүрийн эрх байхгүй");
   return { user, shop };
+}
+
+export async function dashboardShop(slug: string) {
+  const user = await currentUser();
+  if (!user) redirect("/login");
+  const shop = await getShopBySlug(slug);
+  if (!shop || shop.status !== "active" || (shop.ownerId !== user.id && user.role !== "admin")) redirect("/dashboard");
+  return shop;
+}
+
+export async function allowAttempt(scope: string, subject: string) {
+  const now = Date.now();
+  await run("DELETE FROM attempts WHERE until_ms <= ?", [now]);
+  async function consume(key: string, limit: number) {
+    const row = await get<{ hits: number }>(
+      `INSERT INTO attempts VALUES (?, ?, 1)
+       ON CONFLICT(key) DO UPDATE SET hits = hits + 1 RETURNING hits`,
+      [digest(scope + ":" + key), now + 900_000],
+    );
+    return Number(row?.hits) <= limit;
+  }
+  const { headers } = await import("next/headers");
+  const ip = process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") : null;
+  return await consume(ip ? "ip:" + ip : "shared", ip ? 40 : 500)
+    && await consume("subject:" + normalizeEmail(subject), scope === "register" ? 4 : 10);
 }

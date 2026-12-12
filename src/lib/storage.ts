@@ -1,3 +1,4 @@
+import { validateServices } from "./security";
 import fs from "node:fs";
 import path from "node:path";
 import { slugify } from "./slug";
@@ -19,6 +20,7 @@ function safeBase(name: string) {
 }
 
 export async function saveFile(shopId: string, buffer: Buffer, ext: string, baseName: string): Promise<StoredFile> {
+  validateServices(process.env);
   const file = `${safeBase(baseName)}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${ext}`;
   const pathname = `uploads/${shopId}/${file}`;
 
@@ -46,6 +48,7 @@ export async function deleteFile(url: string, pathname: string): Promise<void> {
     return;
   }
   const rel = pathname.replace(/^uploads\//, "");
+  validateServices(process.env);
   const file = path.join(LOCAL_ROOT, rel);
   if (file.startsWith(LOCAL_ROOT)) fs.rmSync(file, { force: true });
 }

@@ -1,6 +1,6 @@
 import { all, count, deepMerge, get, newId, run, seedMenu } from "./db";
 import { DEFAULT_SITE, type SiteSettings } from "./types";
-import { PRESETS } from "./theme";
+import { PRESETS, presetLayout } from "./theme";
 import { planById, type PlanId } from "./plans";
 import { slugify } from "./slug";
 
@@ -33,7 +33,9 @@ const toShop = (r: ShopRow): Shop => ({
   updatedAt: Number(r.updated_at),
 });
 
-const COLS = "id, slug, owner_id, name, plan, status, created_at, updated_at";
+const COLS = `id, slug, owner_id, name,
+  CASE WHEN EXISTS(SELECT 1 FROM subscriptions WHERE shop_id=shops.id AND paid_until<=unixepoch()*1000)
+  THEN 'free' ELSE plan END AS plan, status, created_at, updated_at`;
 
 /** Системд эзэмшигдсэн, дэлгүүрийн хаяг болгож болохгүй үгс */
 export const RESERVED_SLUGS = new Set([
@@ -54,7 +56,7 @@ export async function uniqueSlug(base: string): Promise<string> {
 /* --------------------------------------------------------------- Query */
 
 export async function getShopBySlug(slug: string): Promise<Shop | null> {
-  const row = await get<ShopRow>(`SELECT ${COLS} FROM shops WHERE slug = ?`, [slug]);
+  const row = await get<ShopRow>(`SELECT ${COLS} FROM shops WHERE slug = ? AND owner_id NOT IN (SELECT user_id FROM suspended)`, [slug]);
   return row ? toShop(row) : null;
 }
 
@@ -74,8 +76,9 @@ export async function countShops(): Promise<number> {
 
 /* ------------------------------------------------------------ Тохиргоо */
 
-export async function readSettings(shopId: string): Promise<SiteSettings> {
-  const row = await get<{ settings: string }>("SELECT settings FROM shops WHERE id = ?", [shopId]);
+export async function readSettings(shopId: string, live = false): Promise<SiteSettings> {
+  const row = await get<{ settings: string }>(live ? "SELECT settings FROM shops WHERE id = ?" :
+    "SELECT coalesce(d.settings,s.settings) settings FROM shops s LEFT JOIN site_drafts d ON d.shop_id=s.id WHERE s.id=?", [shopId]);
   if (!row) return DEFAULT_SITE;
   try {
     return deepMerge(DEFAULT_SITE, JSON.parse(String(row.settings))) as SiteSettings;
@@ -85,12 +88,8 @@ export async function readSettings(shopId: string): Promise<SiteSettings> {
 }
 
 export async function writeSettings(shopId: string, settings: SiteSettings) {
-  await run("UPDATE shops SET settings = ?, name = ?, updated_at = ? WHERE id = ?", [
-    JSON.stringify(settings),
-    settings.brand.name,
-    Date.now(),
-    shopId,
-  ]);
+  await run(`INSERT INTO site_drafts VALUES (?,?) ON CONFLICT(shop_id) DO UPDATE SET settings=excluded.settings`,
+    [shopId, JSON.stringify(settings)]);
 }
 
 /* -------------------------------------------------------------- Үүсгэх */
@@ -114,11 +113,20 @@ export async function createShop(opts: {
   settings.hero.title = opts.name;
   settings.hero.titleEn = opts.name;
   settings.about.title = "Бидний тухай";
+  settings.about.text = settings.about.textEn = "";
+  settings.hero.badge = settings.hero.subtitle = settings.hero.subtitleEn = "";
+  settings.brand.tagline = settings.brand.taglineEn = "";
+  settings.features = [];
+  settings.sections.features = settings.sections.about = false;
+  settings.contact.email = settings.contact.addressEn = "";
+  settings.contact.lat = settings.contact.lng = 0;
+  settings.social.facebook = settings.social.instagram = "";
   settings.contact.phone = opts.phone ?? "";
   settings.contact.address = opts.address ?? "";
   settings.gallery = [];
   settings.theme = {
     ...settings.theme,
+    ...presetLayout(preset.id),
     preset: preset.id,
     mode: preset.mode,
     primary: preset.primary,
@@ -143,8 +151,8 @@ export async function createShop(opts: {
 export async function deleteShop(shopId: string) {
   const { deleteFolder } = await import("./storage");
   const rows = await all<{ url: string }>("SELECT url FROM media WHERE shop_id = ?", [shopId]);
-  await deleteFolder(shopId, rows.map((r) => String(r.url)));
   await run("DELETE FROM shops WHERE id = ?", [shopId]);
+  await deleteFolder(shopId, rows.map((r) => String(r.url)));
 }
 
 export async function renameSlug(shopId: string, slug: string): Promise<string | null> {
@@ -157,10 +165,21 @@ export async function renameSlug(shopId: string, slug: string): Promise<string |
   return null;
 }
 
-export async function setPlan(shopId: string, plan: PlanId) {
-  await run("UPDATE shops SET plan = ?, updated_at = ? WHERE id = ?", [plan, Date.now(), shopId]);
-}
 
 export function planLimits(shop: Shop) {
   return planById(shop.plan);
+}
+
+export async function publicShop(slug: string) {
+  const shop = await getShopBySlug(slug);
+  return shop?.status === "active" ? shop : null;
+}
+
+export async function publicSettings(shop: Shop) {
+  const settings = structuredClone(await readSettings(shop.id, true));
+  if (planLimits(shop).id === "free") {
+    settings.reservation.enabled = false;
+    settings.sections.reserve = false;
+  }
+  return settings;
 }

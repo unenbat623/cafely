@@ -24,9 +24,9 @@ export default function Nav({ userName }: { userName?: string | null }) {
   }, []);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4">
+    <header className="fixed inset-x-0 top-0 z-50 px-1 pt-3 sm:px-4">
       <div
-        className={`container-x flex items-center justify-between gap-4 rounded-2xl px-4 py-2.5 transition-all duration-300 sm:px-5 ${
+        className={`container-x flex items-center justify-between gap-1 sm:gap-4 rounded-2xl px-1 py-2.5 transition-all duration-300 sm:px-5 ${
           scrolled ? "glass-panel shadow-[0_18px_50px_-30px_#000]" : "border border-transparent"
         }`}
       >
@@ -46,7 +46,7 @@ export default function Nav({ userName }: { userName?: string | null }) {
 
         <div className="flex items-center gap-2">
           {userName ? (
-            <Link href="/dashboard" className="btn btn-gradient !py-2.5 text-sm">
+            <Link href="/dashboard" className="btn btn-gradient !px-2 !py-2.5 text-xs sm:!px-4 sm:text-sm">
               <LayoutDashboard size={16} /> Миний самбар
             </Link>
           ) : (
@@ -54,7 +54,7 @@ export default function Nav({ userName }: { userName?: string | null }) {
               <Link href="/login" className="hidden btn btn-ghost !py-2.5 text-sm sm:inline-flex">
                 Нэвтрэх
               </Link>
-              <Link href="/register" className="btn btn-gradient !py-2.5 text-sm">
+              <Link href="/register" className="btn btn-gradient !px-2 !py-2.5 text-xs sm:!px-4 sm:text-sm">
                 Дэлгүүр үүсгэх <ArrowRight size={15} />
               </Link>
             </>

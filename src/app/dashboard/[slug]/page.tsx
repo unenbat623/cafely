@@ -3,8 +3,10 @@ import {
   CalendarCheck, CheckCircle2, Circle, ExternalLink, Images, MapPin,
   Palette, QrCode, Sparkles, UtensilsCrossed,
 } from "lucide-react";
-import { getShopBySlug, readSettings } from "@/lib/shops";
+import { dashboardShop } from "@/lib/auth";
+import { readSettings } from "@/lib/shops";
 import { listCategories, listItems, listReservations } from "@/lib/data";
+import { all } from "@/lib/db";
 import { planById } from "@/lib/plans";
 import { formatPrice, openState } from "@/lib/utils";
 import ShopPreview from "@/components/shared/ShopPreview";
@@ -13,11 +15,15 @@ export const dynamic = "force-dynamic";
 
 export default async function ShopOverview({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const shop = (await getShopBySlug(slug))!;
+  const shop = await dashboardShop(slug);
   const s = await readSettings(shop.id);
   const categories = await listCategories(shop.id);
   const items = await listItems(shop.id);
   const reservations = await listReservations(shop.id);
+  const activity = await all<{status:string; requests:number; guests:number}>(`SELECT status,count(*) requests,sum(guests) guests
+    FROM reservations WHERE shop_id=? AND created_at>=? GROUP BY status ORDER BY requests DESC`,
+    [shop.id,new Date().getTime()-30*86400000]);
+  const labels:Record<string,string> = {new:"Шинэ",confirmed:"Баталгаажсан",done:"Ирсэн",cancelled:"Цуцалсан",no_show:"Ирээгүй"};
   const newRes = reservations.filter((r) => r.status === "new");
   const status = openState(s.hours);
   const plan = planById(shop.plan);
@@ -37,7 +43,7 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
 
   const stats = [
     { label: "Ангилал", value: categories.length, href: `/dashboard/${slug}/menu` },
-    { label: "Бүтээгдэхүүн", value: `${items.length}/${plan.maxItems === 2000 ? "∞" : plan.maxItems}`, href: `/dashboard/${slug}/menu` },
+    { label: "Бүтээгдэхүүн", value: `${items.length}/${plan.maxItems}`, href: `/dashboard/${slug}/menu` },
     { label: "Дууссан", value: items.filter((i) => !i.available).length, href: `/dashboard/${slug}/menu` },
     { label: "Шинэ захиалга", value: newRes.length, href: `/dashboard/${slug}/reservations` },
   ];
@@ -201,11 +207,18 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
               ))}
             </ul>
             <p className="mt-4 border-t border-line pt-3 text-sm muted-text">
-              Дундаж үнэ: <strong className="text-content">{formatPrice(avg, s.currency)}</strong>
+              Дундаж үнэ: <strong className="text-content">{items.length ? formatPrice(avg, s.currency) : "—"}</strong>
             </p>
           </section>
         </div>
       </div>
+      <section className="card space-y-3 p-5">
+        <h2 className="font-display text-lg font-semibold">Захиалга · сүүлийн 30 хоног</h2>
+        {!activity.length && <p className="muted-text">Энэ хугацаанд хүсэлт ирээгүй.</p>}
+        {activity.map(row => <div key={row.status} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3 text-sm">
+          <span>{labels[row.status] ?? row.status}</span><span>{row.requests} хүсэлт · {row.guests} хүн</span>
+        </div>)}
+      </section>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Image from "next/image";
 import { toast } from "sonner";
-import { ChevronDown, ChevronUp, Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { Copy, ChevronDown, ChevronUp, Eye, EyeOff, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
 import { removeItem, reorderItem, toggleItem } from "@/actions/menu";
 import type { ActionState } from "@/actions/auth";
 import type { Category, MenuItem } from "@/lib/types";
@@ -168,6 +168,10 @@ export default function MenuManager({
                       aria-label="Засах"
                     >
                       <Pencil size={15} />
+                    </button>
+                    <button type="button" aria-label="Хуулбарлах" title="Хуулбарлах" className="btn btn-ghost !p-2"
+                      onClick={() => setEditing({ ...it, id: "", sort: 0, name: it.name + " (2)" })}>
+                      <Copy size={15} />
                     </button>
                     <button
                       type="button"

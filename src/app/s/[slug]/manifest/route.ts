@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { getShopBySlug, readSettings } from "@/lib/shops";
+import { publicShop, publicSettings } from "@/lib/shops";
 
 export const dynamic = "force-dynamic";
 
 /** Дэлгүүр бүр өөрийн нэр, өнгөтэй "апп" болж утсанд суудаг */
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug);
+  const shop = await publicShop(slug);
   if (!shop) return NextResponse.json({ error: "not found" }, { status: 404 });
 
-  const s = await readSettings(shop.id);
+  const s = await publicSettings(shop);
   const base = `/s/${slug}`;
 
   return NextResponse.json(

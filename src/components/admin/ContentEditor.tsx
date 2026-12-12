@@ -62,7 +62,7 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
             round
             value={draft.brand.logo}
             onChange={(v) => update((d) => void (d.brand.logo = v))}
-            hint="Дөрвөлжин зураг · PNG (тунгалаг дэвсгэртэй) эсвэл SVG тохиромжтой"
+            hint="Дөрвөлжин зураг · PNG (тунгалаг дэвсгэртэй) эсвэл WebP тохиромжтой"
           />
           <div className="rounded-xl border border-line p-4 text-sm muted-text">
             <p className="font-semibold text-content">Лого хаана харагдах вэ?</p>
@@ -212,6 +212,22 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
         </div>
       </Card>
 
+      <Card title="Хэсгийн дараалал" desc="Байршил, цагийн хуваарь хамт шилжинэ">
+        {draft.order.map((key, index) => {
+          const label = SECTION_LABELS.find(s => s.key === key)?.label;
+          return <div key={key} className="flex items-center justify-between gap-2 border-b border-line py-2">
+            <span>{label}</span>
+            <div className="flex gap-2">
+              {[-1,1].map(step => <button key={step} type="button" className="btn btn-ghost disabled:opacity-30"
+                aria-label={label + (step === 1 ? " доош" : " дээш")} disabled={!draft.order[index+step]}
+                onClick={() => update(d => {
+                  d.order.splice(index,1);
+                  d.order.splice(index+step,0,key);
+                })}>{step === 1 ? "↓" : "↑"}</button>)}
+            </div>
+          </div>;
+        })}
+      </Card>
       <Card title="Харагдах хэсгүүд" desc="Сайтад ямар хэсгүүд гарахыг сонгоно">
         <Grid cols={2}>
           {SECTION_LABELS.map(({ key, label, desc }) => (
@@ -252,7 +268,7 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
             <Field label="Гарчиг">
               <Input value={draft.reservation.title} onChange={(e) => update((d) => void (d.reservation.title = e.target.value))} />
             </Field>
-            <Field label="Хамгийн олон хүн">
+            <Field label="Нэг цагийн сонголтод авах нийт хүн">
               <Input
                 type="number"
                 min={1}

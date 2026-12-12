@@ -6,12 +6,12 @@ import { DEFAULT_THEME, type ThemeConfig } from "./theme";
 export const themeSchema = z.object({
   preset: z.string().max(40).default("espresso"),
   mode: z.enum(["light", "dark"]).default("dark"),
-  primary: z.string().max(30),
-  accent: z.string().max(30),
-  bg: z.string().max(30),
-  surface: z.string().max(30),
-  text: z.string().max(30),
-  muted: z.string().max(30),
+  primary: z.string().regex(/^#[0-9a-f]{6}$/i),
+  accent: z.string().regex(/^#[0-9a-f]{6}$/i),
+  bg: z.string().regex(/^#[0-9a-f]{6}$/i),
+  surface: z.string().regex(/^#[0-9a-f]{6}$/i),
+  text: z.string().regex(/^#[0-9a-f]{6}$/i),
+  muted: z.string().regex(/^#[0-9a-f]{6}$/i),
   headingFont: z.string().max(60),
   bodyFont: z.string().max(60),
   radius: z.coerce.number().min(0).max(40),
@@ -22,7 +22,9 @@ export const themeSchema = z.object({
   heroOverlay: z.coerce.number().min(0).max(95),
 });
 
+const blocks = ["features","about","featured","menu","gallery","hours","reserve"] as const;
 export const siteSchema = z.object({
+  order: z.array(z.enum(blocks)).length(blocks.length).refine(a => new Set(a).size === blocks.length).default([...blocks]),
   brand: z.object({
     name: z.string().min(1).max(80),
     nameEn: z.string().max(80).default(""),
@@ -80,7 +82,7 @@ export const siteSchema = z.object({
       }),
     )
     .length(7),
-  gallery: z.array(z.object({ url: z.string().max(400), caption: z.string().max(120).default("") })).max(60).default([]),
+  gallery: z.array(z.object({ url: z.string().max(400), caption: z.string().max(120).default("") })).max(200).default([]),
   sections: z.object({
     features: z.boolean().default(true),
     about: z.boolean().default(true),
@@ -95,7 +97,7 @@ export const siteSchema = z.object({
     enabled: z.boolean().default(true),
     title: z.string().max(80).default("Ширээ захиалах"),
     note: z.string().max(300).default(""),
-    maxGuests: z.coerce.number().min(1).max(200).default(20),
+    maxGuests: z.coerce.number().int().min(1).max(200).default(20),
   }),
   announcement: z.object({
     enabled: z.boolean().default(false),
@@ -158,16 +160,17 @@ export type MenuItem = z.infer<typeof itemSchema>;
 export const reservationSchema = z.object({
   name: z.string().min(2, "Нэрээ бүрэн бичнэ үү").max(80),
   phone: z.string().min(6, "Утасны дугаараа зөв бичнэ үү").max(30),
-  date: z.string().max(20).default(""),
-  time: z.string().max(10).default(""),
-  guests: z.coerce.number().min(1).max(200).default(2),
+  date: z.iso.date(),
+  time: z.iso.time({ precision: -1 }),
+  guests: z.coerce.number().int().min(1).max(200).default(2),
   note: z.string().max(500).default(""),
 });
 
 export type Reservation = z.infer<typeof reservationSchema> & {
   id: string;
   createdAt: number;
-  status: "new" | "confirmed" | "done" | "cancelled";
+  history?: string[];
+  status: "new" | "confirmed" | "done" | "cancelled" | "no_show";
 };
 
 export type MediaFile = { id: string; name: string; url: string; size: number; createdAt: number };
@@ -178,6 +181,7 @@ export const DAY_NAMES_MN = ["Ням", "Даваа", "Мягмар", "Лхагв
 export const DAY_NAMES_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export const DEFAULT_SITE: SiteSettings = {
+  order: [...blocks],
   brand: {
     name: "Aroma Coffee & Kitchen",
     nameEn: "Aroma Coffee & Kitchen",
@@ -201,11 +205,7 @@ export const DEFAULT_SITE: SiteSettings = {
     text: "Бид 2015 оноос хойш зочиддоо чанартай кофе, шинэхэн хоолоор үйлчилж байна. Өдөр бүр шинээр шарсан шош, гараар хийсэн талх, нарийн боов, найрсаг үйлчилгээ — энэ бол бидний амлалт.",
     textEn: "Since 2015 we have served quality coffee and fresh food. Daily roasted beans, handmade pastries and friendly service.",
     image: "",
-    stats: [
-      { value: "10+", label: "Жилийн туршлага" },
-      { value: "45", label: "Цэсний нэр төрөл" },
-      { value: "4.8", label: "Google үнэлгээ" },
-    ],
+    stats: [],
   },
   features: [
     { icon: "☕", title: "Өөрсдийн шарлага", text: "Долоо хоног бүр шинэхэн шарсан шош" },

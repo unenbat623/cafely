@@ -19,7 +19,7 @@ npm run dev        # http://localhost:3000
 | `/s/[slug]` | Дэлгүүрийн нийтийн сайт |
 | `/s/[slug]/menu` | QR-аар нээгддэг гар утасны цэс |
 
-**Жишээ бүртгэл:** `demo@cafely.mn` / `demo1234` → жишээ дэлгүүр [`/s/aroma`](http://localhost:3000/s/aroma)
+[Жишээ цэс](http://localhost:3000/example) нэвтрэх эрх шаардахгүй. Локал жишээ дэлгүүр нэмэх бол хоосон SQLite сан, SEED_DEMO=1, DEMO_EMAIL, DEMO_PASSWORD (12+ тэмдэгт) тохируулна. Production-д жишээ бүртгэл үүсэхгүй.
 
 Жишээ дэлгүүр 16 бүтээгдэхүүн, нүүр зураг, зургийн цомогтойгоо **жинхэнэ гэрэл зурагтай**
 ирнэ (`public/demo/` — Openverse-ээс сонгосон CC0 / олон нийтийн эзэмшлийн зураг).
@@ -30,12 +30,11 @@ npm run dev        # http://localhost:3000
 |---|---|
 | Framework | **Next.js 16** — App Router, Server Actions, Turbopack, middleware |
 | UI | **React 19**, **Tailwind CSS v4**, `motion`, `lucide-react`, `sonner` |
-| 3D | **three.js** — landing hero-гийн WebGL дэвсгэр (lazy, зөвхөн тэр хуудсанд) |
 | Өгөгдөл | **SQLite** — Node 24-ийн суурилуулагдсан `node:sqlite` (нэмэлт driver шаардахгүй) |
 | Хамгаалалт | scrypt hash, httpOnly session cookie, дэлгүүр бүр дээр эзэмшлийн шалгалт |
 | Валидаци | **Zod v4** |
 | QR | `qrcode` (PNG / SVG сервер талд) |
-| Фонт | `next/font` — кирилл дэмждэг 10 фонт |
+| Фонт | `Fontsource` — кирилл дэмждэг 10 фонт |
 | Хэл | TypeScript strict |
 
 ## Multi-tenant архитектур
@@ -70,24 +69,6 @@ hero-гийн загвар (том зурагтай / хоёр талт / энг
 
 `ShopPreview` компонент нь landing, dashboard карт, загвар сонголт, засварлагч
 дөрвүүлэнд ижил урьдчилан харагдацыг үзүүлдэг.
-
-## Landing-ийн WebGL дэвсгэр
-
-Нүүр хуудасны hero дээр three.js-ээр бүтсэн шингэн бөмбөрцөг эргэлдэнэ
-([HeroCanvas.tsx](src/components/platform/HeroCanvas.tsx)):
-
-- **Custom GLSL** — simplex noise-оор оройг нь хөдөлгөж, fresnel rim-ээр гэрэлтүүлнэ,
-  additive blending-тэй. Ард нь гүнзгийрсэн 900 тоосны талбар.
-- **Загварын өнгө дагана** — hero дээр ээлжлэн солигдох 12 загварын үндсэн өнгө рүү
-  бөмбөрцөг зөөлөн шилжинэ (frame бүрт `Color.lerp`).
-- **Хулганы parallax** — камер зөөлөн дагана (damped).
-- **Хэмнэлттэй** — three.js нь тусдаа chunk (эхний HTML-д ороогүй), зөвхөн энэ
-  компонент ачаалахад динамикаар татагдана. Дэлгүүрийн сайт, QR цэс, dashboard-д
-  огт ачаалагдахгүй.
-- **Аюулгүй унал** — `prefers-reduced-motion`, WebGL дэмжихгүй, context үүсэхгүй
-  тохиолдолд огт эхлэхгүй бөгөөд доорх CSS gradient давхаргууд хэвээр үлдэнэ.
-  Дэлгэцээс гарах болон таб идэвхгүй болоход render зогсоно; жижиг дэлгэцэнд
-  чанарыг (detail 24, 420 тоос, DPR 1.5) бууруулна.
 
 ## App-like UI/UX (PWA)
 
@@ -126,10 +107,7 @@ Cafely болон дэлгүүр бүрийн сайт нь **утсанд су�
 `UNSPLASH_ACCESS_KEY` тохируулбал хязгаар өснө. Илэрц 30 минут кэшлэгдэнэ.
 
 Байршуулахын өмнө хөтөч дээр нь **автоматаар шахагдана** — 1600px хүртэл жижигрүүлж
-WebP болгоно (утасны 8MB зураг ~300KB болно). SVG, GIF хэвээрээ үлдэнэ. JPG, PNG, WEBP,
-GIF, SVG, AVIF, BMP дэмжинэ; iPhone-ийн HEIC-ийг Safari автоматаар хөрвүүлэх бөгөөд
-хөрвүүлэх боломжгүй үед юу хийхийг зааж өгнө. Кирилл нэртэй файл латинаар галиглагдана
-(«Бургер зураг» → `burger-zurag-….webp`).
+WebP болгоно (утасны 8MB зураг ~300KB болно). Сервер 4 MiB хүртэл JPG, PNG, WEBP, GIF, AVIF зургийг шалган нэг кадртай WebP болгоно. SVG оруулах боломжгүй. Файлын нэрийг галиглана («Бургер зураг» → `burger-zurag-….webp`).
 
 ## Дэлгүүрийн админ панель
 
@@ -192,68 +170,4 @@ public/uploads/<shopId>/         # дэлгүүр тус бүрийн зураг
 | Өгөгдлийн сан | `node:sqlite` → `data/app.db` | **Turso / libSQL** (`TURSO_DATABASE_URL`) |
 | Зураг | `public/uploads/` | **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`) |
 
-Хувьсагч тохируулаагүй бол автоматаар локал горимд ажиллана — код нэг л хувилбартай.
-
-### 1. GitHub repo
-
-```bash
-git init
-git add -A
-git commit -m "Cafely — restaurant & coffee shop website builder"
-gh repo create cafely --public --source=. --push     # эсвэл github.com дээр гараар үүсгээд:
-# git remote add origin https://github.com/<хэрэглэгч>/cafely.git
-# git branch -M main && git push -u origin main
-```
-
-### 2. Turso өгөгдлийн сан
-
-```bash
-brew install tursodatabase/tap/turso     # эсвэл: curl -sSfL https://get.tur.so/install.sh | bash
-turso auth signup
-turso db create cafely
-turso db show cafely --url                # → TURSO_DATABASE_URL
-turso db tokens create cafely             # → TURSO_AUTH_TOKEN
-```
-
-Хүснэгтүүд анх ажиллахад **автоматаар үүснэ** — migration файл гараар ажиллуулах шаардлагагүй.
-
-### 3. Vercel
-
-1. [vercel.com/new](https://vercel.com/new) → GitHub repo-гоо импортло (Framework: Next.js, өөр тохиргоо хэрэггүй).
-2. Project → **Storage** → **Blob** үүсгэ. `BLOB_READ_WRITE_TOKEN` автоматаар нэмэгдэнэ.
-3. Project → **Settings → Environment Variables** дээр нэм:
-
-   | Хувьсагч | Утга |
-   |---|---|
-   | `TURSO_DATABASE_URL` | `libsql://cafely-<org>.turso.io` |
-   | `TURSO_AUTH_TOKEN` | Turso-гийн токен |
-   | `SITE_URL` | `https://<төслийн-нэр>.vercel.app` |
-   | `DEMO_EMAIL` / `DEMO_PASSWORD` | Жишээ дэлгүүрийн эзний бүртгэл |
-   | `SEED_DEMO` | Жишээ дэлгүүр хэрэггүй бол `0` |
-
-4. Deploy. Эхний ачаалалт дээр хүснэгт үүсч, жишээ дэлгүүр `/s/aroma` бэлэн болно.
-
-CLI-аар:
-
-```bash
-npm i -g vercel
-vercel link
-vercel env add TURSO_DATABASE_URL production
-vercel env add TURSO_AUTH_TOKEN production
-vercel --prod
-```
-
-### 4. Домэйн (заавал биш)
-
-Vercel → Domains дээр `cafely.mn` нэмээд, дэд домэйн ашиглах бол
-`*.cafely.mn` wildcard бичлэг үүсгэж, `ROOT_DOMAIN=cafely.mn` тохируулна.
-Тэгвэл `aroma.cafely.mn` → `/s/aroma` руу [proxy.ts](src/proxy.ts) rewrite хийнэ.
-
-### Бусад платформ
-
-VPS, Docker, Railway, Render дээр Turso/Blob-гүйгээр, зүгээр л `data/` болон
-`public/uploads/` хавтсуудыг volume болгож байршуулж болно:
-
-```bash
-npm run build && npm start
-```
+Production-д Turso, Blob болон HTTPS SITE_URL заавал тохируулна. Байршуулахын өмнө [заавар](docs/DEPLOYMENT.md), [шалгах хуудас](docs/RELEASE_CHECKLIST.md), [туршилтын тайлан](docs/TEST_REPORT.md)-г уншина уу. Төлбөрийн холболт идэвхгүй.

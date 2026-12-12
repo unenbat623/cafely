@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getShopBySlug, readSettings } from "@/lib/shops";
+import { publicShop, publicSettings } from "@/lib/shops";
 import { readableOn } from "@/lib/theme";
 
 export const dynamic = "force-dynamic";
@@ -9,10 +9,10 @@ const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** Дэлгүүрийн өнгө, эхний үсгээр бүтсэн апп дүрс */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const shop = await getShopBySlug(slug);
+  const shop = await publicShop(slug);
   if (!shop) return new NextResponse("not found", { status: 404 });
 
-  const s = await readSettings(shop.id);
+  const s = await publicSettings(shop);
   const maskable = req.nextUrl.searchParams.get("maskable") === "1";
   const letter = esc((s.brand.name.trim()[0] || "C").toUpperCase());
   const fg = readableOn(s.theme.primary);

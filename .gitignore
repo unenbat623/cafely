@@ -49,3 +49,5 @@ qr-menu.png
 /data
 /public/uploads/*
 !/public/uploads/.gitkeep
+/test-results/
+/playwright-report/
