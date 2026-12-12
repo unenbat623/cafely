@@ -34,7 +34,7 @@ export default function ReserveForm({ site, lang, slug }: { site: SiteSettings; 
     }
   }, [state]);
 
-  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ulaanbaatar" });
 
   return (
     <section id="reserve" className="section-pad">

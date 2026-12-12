@@ -1,25 +1,4 @@
-import {
-  Playfair_Display, Cormorant_Garamond, Lora, Oswald,
-  Montserrat, Inter, Manrope, Rubik, Comfortaa, Nunito,
-} from "next/font/google";
-
-/** Бүх фонт кирилл дэмжинэ. preload: false — зөвхөн сонгосон фонт нь татагдана. */
-const playfair = Playfair_Display({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-playfair" });
-const cormorant = Cormorant_Garamond({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, weight: ["300", "400", "500", "600", "700"], variable: "--f-cormorant" });
-const lora = Lora({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-lora" });
-const oswald = Oswald({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-oswald" });
-const montserrat = Montserrat({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-montserrat" });
-const inter = Inter({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-inter" });
-const manrope = Manrope({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-manrope" });
-const rubik = Rubik({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-rubik" });
-const comfortaa = Comfortaa({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-comfortaa" });
-const nunito = Nunito({ subsets: ["latin", "cyrillic"], display: "swap", preload: false, variable: "--f-nunito" });
-
-export const FONT_CLASSNAMES = [
-  playfair, cormorant, lora, oswald, montserrat, inter, manrope, rubik, comfortaa, nunito,
-]
-  .map((f) => f.variable)
-  .join(" ");
+export const FONT_CLASSNAMES = "platform-fonts";
 
 /** Админ дээр харагдах фонтын жагсаалт */
 export const FONT_OPTIONS = [

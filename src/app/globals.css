@@ -508,3 +508,16 @@ button:focus-visible,
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }
+
+.platform-fonts {
+  --f-comfortaa: 'Comfortaa Variable', "Inter Variable";
+  --f-cormorant: 'Cormorant Garamond Variable', "Inter Variable";
+  --f-inter: 'Inter Variable', "Inter Variable";
+  --f-lora: 'Lora Variable', "Inter Variable";
+  --f-manrope: 'Manrope Variable', "Inter Variable";
+  --f-montserrat: 'Montserrat Variable', "Inter Variable";
+  --f-nunito: 'Nunito Variable', "Inter Variable";
+  --f-oswald: 'Oswald Variable', "Inter Variable";
+  --f-playfair: 'Playfair Display Variable', "Inter Variable";
+  --f-rubik: 'Rubik Variable', "Inter Variable";
+}

@@ -114,6 +114,14 @@ export async function createShop(opts: {
   settings.hero.title = opts.name;
   settings.hero.titleEn = opts.name;
   settings.about.title = "Бидний тухай";
+  settings.about.text = settings.about.textEn = "";
+  settings.hero.badge = settings.hero.subtitle = settings.hero.subtitleEn = "";
+  settings.brand.tagline = settings.brand.taglineEn = "";
+  settings.features = [];
+  settings.sections.features = settings.sections.about = false;
+  settings.contact.email = settings.contact.addressEn = "";
+  settings.contact.lat = settings.contact.lng = 0;
+  settings.social.facebook = settings.social.instagram = "";
   settings.contact.phone = opts.phone ?? "";
   settings.contact.address = opts.address ?? "";
   settings.gallery = [];

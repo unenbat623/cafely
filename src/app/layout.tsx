@@ -1,6 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 import { Toaster } from "sonner";
+import "@fontsource-variable/comfortaa/index.css";
+import "@fontsource-variable/cormorant-garamond/index.css";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/lora/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "@fontsource-variable/montserrat/index.css";
+import "@fontsource-variable/nunito/index.css";
+import "@fontsource-variable/oswald/index.css";
+import "@fontsource-variable/playfair-display/index.css";
+import "@fontsource-variable/rubik/index.css";
 import "./globals.css";
 import { FONT_CLASSNAMES, fontStack } from "@/lib/fonts";
 
