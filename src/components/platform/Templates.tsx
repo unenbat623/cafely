@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowUpRight, Check } from "lucide-react";
-import { DEFAULT_THEME, PRESETS } from "@/lib/theme";
+import { DEFAULT_THEME, PRESETS, presetLayout } from "@/lib/theme";
 import ShopPreview from "@/components/shared/ShopPreview";
 
 const DATA = {
@@ -16,7 +16,7 @@ const DATA = {
 export default function Templates() {
   const [active, setActive] = useState(PRESETS[0].id);
   const preset = PRESETS.find((p) => p.id === active) ?? PRESETS[0];
-  const theme = { ...DEFAULT_THEME, ...preset, preset: preset.id };
+  const theme = { ...DEFAULT_THEME, ...preset, ...presetLayout(preset.id), preset: preset.id };
 
   return (
     <section id="templates" className="section-pad relative overflow-hidden">
