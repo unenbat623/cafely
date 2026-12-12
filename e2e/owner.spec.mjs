@@ -19,6 +19,8 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
     await page.waitForTimeout(650);
     await page.screenshot({ path: info.outputPath(name+".png"), animations: "disabled" });
   };
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
   await page.goto("/login");
   await expect(page.locator("input[name=password]")).toBeVisible();
   await page.goto("/example");
@@ -28,7 +30,9 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   expect((await page.request.get("/api/health")).status()).toBe(200);
   await page.goto(dashboard+"/content");
   await page.locator("main input:not([type=hidden])").first().fill("River Coffee");
-  await page.locator("main input:not([type=hidden]):not([type=file])").nth(5).fill("River Coffee");
+  await page.locator("main input:not([type=hidden]):not([type=file])").nth(6).fill("River Coffee");
+  await page.locator("main input[type=file]").nth(2).setInputFiles("public/demo/hero.jpg");
+  await expect(page.locator('main img[src*="/uploads/"]').first()).toBeVisible({timeout:15000});
   await page.getByRole("button",{name:"Хадгалах",exact:true}).click();
   await page.getByRole("button",{name:"Нийтлэх",exact:true}).click({timeout:10000});
   await expect(page.getByText("River Coffee").filter({visible:true}).first()).toBeVisible({timeout:10000});
@@ -79,6 +83,7 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   await expect(second).toHaveURL(/\/dashboard$/);
   await expect(second.getByText("Guest Test")).toHaveCount(0);
   await second.close();
+  expect((await page.request.post("/api/billing/callback")).status()).toBe(503);
   for (const route of ["", "/theme","/contact","/qr","/gallery","/settings","/menu","/content","/reservations"]) {
     expect((await page.goto(dashboard+route)).status()).toBe(200);
   }
@@ -94,4 +99,5 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
       if ([390,1440].includes(width)) await shot(name+width);
     }
   }
+  expect(errors).toEqual([]);
 });

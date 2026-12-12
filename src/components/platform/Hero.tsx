@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { preload } from "react-dom";
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
@@ -10,6 +11,7 @@ import ShopPreview from "@/components/shared/ShopPreview";
 const heroImage = getImageProps({src:"/demo/hero.jpg", width:360, height:180, alt:""}).props.src;
 
 export default function Hero() {
+  preload(heroImage, {as:"image",fetchPriority:"high"});
   const [index, select] = useState(0);
   const preset = PRESETS[index];
   const change = (delta: number) => select(i => (i + delta + PRESETS.length) % PRESETS.length);

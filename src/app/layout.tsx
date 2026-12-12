@@ -14,6 +14,8 @@ import "@fontsource-variable/rubik/index.css";
 import "./globals.css";
 import { FONT_CLASSNAMES, fontStack } from "@/lib/fonts";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
   title: {

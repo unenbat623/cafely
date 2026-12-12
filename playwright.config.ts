@@ -7,6 +7,6 @@ export default defineConfig({
   webServer: {
     command: "npm run dev -- --webpack --hostname 127.0.0.1 -p 3191",
     url: baseURL,
-    env: { TURSO_DATABASE_URL: "", TURSO_AUTH_TOKEN: "", BLOB_READ_WRITE_TOKEN: "", DATABASE_FILE: "./data/browser-test.db", SEED_DEMO: "0", SITE_URL: baseURL },
+    env: { CAFELY_BROWSER_TEST: "1", TURSO_DATABASE_URL: "", TURSO_AUTH_TOKEN: "", BLOB_READ_WRITE_TOKEN: "", DATABASE_FILE: "./data/browser-test.db", SEED_DEMO: "0", SITE_URL: baseURL },
   },
 });

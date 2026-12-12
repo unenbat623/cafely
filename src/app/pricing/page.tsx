@@ -43,7 +43,7 @@ export default async function PricingPage() {
               Бизнестээ <span className="gradient-text">тохирсон багц</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl leading-relaxed muted-text">
-              Үнэгүй эхэл. Хэзээ ч цуцлаж болно, нуугдмал төлбөр байхгүй.
+              Одоогоор зөвхөн Эхлэл багцад бүртгүүлэх боломжтой.
             </p>
           </div>
         </section>

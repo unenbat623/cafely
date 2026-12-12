@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // libSQL драйверыг bundle хийхгүй, серверийн талд шууд ачаална
   serverExternalPackages: ["@libsql/client"],
 
+  devIndicators: process.env.CAFELY_BROWSER_TEST === "1" ? false : undefined,
   experimental: { serverActions: { bodySizeLimit: "4500kb" } },
   async headers() {
     return [{ source: "/:path*", headers: [
