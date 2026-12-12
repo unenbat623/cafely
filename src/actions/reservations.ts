@@ -1,9 +1,12 @@
 "use server";
 
+import { acceptsSlot } from "@/lib/booking";
+import { allowAttempt } from "@/lib/auth";
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireShop } from "@/lib/auth";
 import { addReservation, deleteReservation, setReservationStatus } from "@/lib/data";
-import { getShopBySlug, readSettings } from "@/lib/shops";
+import { getShopBySlug, publicSettings } from "@/lib/shops";
 import { reservationSchema, type Reservation } from "@/lib/types";
 import type { ActionState } from "./auth";
 
@@ -13,8 +16,8 @@ export async function createReservation(_prev: ActionState, formData: FormData):
   const shop = await getShopBySlug(slug);
   if (!shop || shop.status !== "active") return { error: "Дэлгүүр олдсонгүй" };
 
-  const settings = await readSettings(shop.id);
-  if (!settings.reservation.enabled) return { error: "Онлайн захиалга түр хаалттай байна" };
+  const settings = await publicSettings(shop);
+  if (!settings.sections.reserve || !settings.reservation.enabled) return { error: "Онлайн захиалга түр хаалттай байна" };
 
   // Нуугдмал талбар дүүрсэн бол бот гэж үзнэ
   if (String(formData.get("company") || "")) return { ok: true, message: "Хүлээн авлаа" };
@@ -29,14 +32,21 @@ export async function createReservation(_prev: ActionState, formData: FormData):
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
 
-  await addReservation(shop.id, parsed.data);
+  const input = parsed.data;
+  input.phone = input.phone.replace(/[ ()-]/g, "");
+  if (!/^\+?[0-9]{6,15}$/.test(input.phone) || input.name.trim().length < 2) return { error: "Нэр, утсаа шалгана уу" };
+  if (!acceptsSlot(settings.hours, input.date, input.time) || input.guests > settings.reservation.maxGuests)
+    return { error: "Улаанбаатарын цагаар ажиллах цаг, хүний тоог шалгана уу" };
+  if (!(await allowAttempt("reservation", shop.id + input.phone))) return { error: "Дараа дахин оролдоно уу" };
+  if (!(await addReservation(shop.id, input))) return { error: "Давхардсан эсвэл суудал хүрэлцэхгүй байна" };
   revalidatePath(`/dashboard/${slug}/reservations`);
   return { ok: true, message: "Захиалга илгээгдлээ. Бид тантай удахгүй холбогдоно." };
 }
 
 export async function updateReservationStatus(slug: string, id: string, status: Reservation["status"]): Promise<ActionState> {
   const { shop } = await requireShop(slug);
-  await setReservationStatus(shop.id, id, status);
+  if (!z.enum(["new", "confirmed", "done", "cancelled", "no_show"]).safeParse(status).success ||
+      !(await setReservationStatus(shop.id, id, status))) return { error: "Төлөв солих боломжгүй байна" };
   revalidatePath(`/dashboard/${slug}/reservations`);
   return { ok: true };
 }

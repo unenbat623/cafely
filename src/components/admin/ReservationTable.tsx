@@ -13,6 +13,7 @@ const STATUS: Record<Reservation["status"], { label: string; cls: string }> = {
   new: { label: "Шинэ", cls: "bg-red-500/15 text-red-400" },
   confirmed: { label: "Баталгаажсан", cls: "bg-emerald-500/15 text-emerald-400" },
   done: { label: "Ирсэн", cls: "bg-blue-500/15 text-blue-400" },
+  no_show: { label: "Ирээгүй", cls: "text-amber-500" },
   cancelled: { label: "Цуцалсан", cls: "bg-[color-mix(in_oklab,var(--text)_12%,transparent)] muted-text" },
 };
 
@@ -21,22 +22,27 @@ const FILTERS: Array<{ id: "all" | Reservation["status"]; label: string }> = [
   { id: "new", label: "Шинэ" },
   { id: "confirmed", label: "Баталгаажсан" },
   { id: "done", label: "Ирсэн" },
+  { id: "no_show", label: "Ирээгүй" },
   { id: "cancelled", label: "Цуцалсан" },
 ];
 
 export default function ReservationTable({ reservations }: { reservations: Reservation[] }) {
   const slug = useShopSlug();
   const [filter, setFilter] = useState<"all" | Reservation["status"]>("all");
+  const [query, setQuery] = useState("");
+  const [date, setDate] = useState("");
   const [, start] = useTransition();
 
   const list = useMemo(
-    () => (filter === "all" ? reservations : reservations.filter((r) => r.status === filter)),
-    [reservations, filter],
+    () => (filter === "all" ? reservations : reservations.filter((r) => r.status === filter))
+      .filter(r => (!date || date === r.date) && (r.name + " " + r.phone).toLowerCase().includes(query.toLowerCase())),
+    [reservations, filter, query, date],
   );
 
   const setStatus = (id: string, status: Reservation["status"]) =>
     start(async () => {
-      await updateReservationStatus(slug, id, status);
+      const result = await updateReservationStatus(slug, id, status);
+      if (result.error) return void toast.error(result.error);
       toast.success("Шинэчиллээ");
     });
 
@@ -46,6 +52,10 @@ export default function ReservationTable({ reservations }: { reservations: Reser
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Ширээний захиалга</h1>
         <p className="mt-1 text-sm muted-text">Нийт {reservations.length} хүсэлт</p>
       </header>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <input className="field" type="search" aria-label="Нэр, утас" placeholder="Нэр, утас" value={query} onChange={e => setQuery(e.target.value)} />
+        <input className="field" type="date" aria-label="Огноо" value={date} onChange={e => setDate(e.target.value)} />
+      </div>
 
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => {
@@ -105,6 +115,7 @@ export default function ReservationTable({ reservations }: { reservations: Reser
                         <Check size={13} /> Батлах
                       </button>
                     ) : null}
+                    {r.status === "confirmed" && <button type="button" className="btn btn-ghost text-xs" onClick={() => setStatus(r.id, "no_show")}>Ирээгүй</button>}
                     {r.status !== "done" ? (
                       <button type="button" onClick={() => setStatus(r.id, "done")} className="btn btn-ghost !px-3 !py-1.5 text-xs">
                         Ирсэн

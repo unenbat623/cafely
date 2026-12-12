@@ -198,6 +198,20 @@ const SCHEMA: string[] = [
      status     TEXT NOT NULL DEFAULT 'new'
    )`,
   `CREATE INDEX IF NOT EXISTS idx_reservations_shop ON reservations(shop_id)`,
+  `CREATE INDEX IF NOT EXISTS reservation_slots ON reservations(shop_id,date,time,status)`,
+  `CREATE TABLE IF NOT EXISTS reservation_history (
+    reservation_id TEXT REFERENCES reservations(id) ON DELETE CASCADE, status TEXT, changed_at INTEGER)`,
+  ...["INSERT", "UPDATE OF status"].flatMap((operation, i) => [
+    `CREATE TRIGGER IF NOT EXISTS guard_slot_${i} BEFORE ${operation} ON reservations
+     WHEN NEW.status IN ('new','confirmed') AND EXISTS (
+       SELECT 1 FROM reservations WHERE shop_id=NEW.shop_id AND date=NEW.date AND time=NEW.time
+       AND status IN ('new','confirmed') AND id<>NEW.id
+       GROUP BY shop_id HAVING max(phone=NEW.phone)=1 OR sum(guests)+NEW.guests >
+       (SELECT coalesce(json_extract(settings,'$.reservation.maxGuests'),20) FROM shops WHERE id=NEW.shop_id))
+     BEGIN SELECT RAISE(IGNORE); END`,
+    `CREATE TRIGGER IF NOT EXISTS record_slot_${i} AFTER ${operation} ON reservations
+     BEGIN INSERT INTO reservation_history VALUES (NEW.id,NEW.status,unixepoch()); END`,
+  ]),
   `CREATE TABLE IF NOT EXISTS media (
      id         TEXT PRIMARY KEY,
      shop_id    TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,

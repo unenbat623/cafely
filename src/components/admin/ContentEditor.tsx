@@ -62,7 +62,7 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
             round
             value={draft.brand.logo}
             onChange={(v) => update((d) => void (d.brand.logo = v))}
-            hint="Дөрвөлжин зураг · PNG (тунгалаг дэвсгэртэй) эсвэл SVG тохиромжтой"
+            hint="Дөрвөлжин зураг · PNG (тунгалаг дэвсгэртэй) эсвэл WebP тохиромжтой"
           />
           <div className="rounded-xl border border-line p-4 text-sm muted-text">
             <p className="font-semibold text-content">Лого хаана харагдах вэ?</p>
@@ -252,7 +252,7 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
             <Field label="Гарчиг">
               <Input value={draft.reservation.title} onChange={(e) => update((d) => void (d.reservation.title = e.target.value))} />
             </Field>
-            <Field label="Хамгийн олон хүн">
+            <Field label="Нэг цагийн сонголтод авах нийт хүн">
               <Input
                 type="number"
                 min={1}

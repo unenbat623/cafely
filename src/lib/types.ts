@@ -95,7 +95,7 @@ export const siteSchema = z.object({
     enabled: z.boolean().default(true),
     title: z.string().max(80).default("Ширээ захиалах"),
     note: z.string().max(300).default(""),
-    maxGuests: z.coerce.number().min(1).max(200).default(20),
+    maxGuests: z.coerce.number().int().min(1).max(200).default(20),
   }),
   announcement: z.object({
     enabled: z.boolean().default(false),
@@ -158,16 +158,16 @@ export type MenuItem = z.infer<typeof itemSchema>;
 export const reservationSchema = z.object({
   name: z.string().min(2, "Нэрээ бүрэн бичнэ үү").max(80),
   phone: z.string().min(6, "Утасны дугаараа зөв бичнэ үү").max(30),
-  date: z.string().max(20).default(""),
-  time: z.string().max(10).default(""),
-  guests: z.coerce.number().min(1).max(200).default(2),
+  date: z.iso.date(),
+  time: z.iso.time({ precision: -1 }),
+  guests: z.coerce.number().int().min(1).max(200).default(2),
   note: z.string().max(500).default(""),
 });
 
 export type Reservation = z.infer<typeof reservationSchema> & {
   id: string;
   createdAt: number;
-  status: "new" | "confirmed" | "done" | "cancelled";
+  status: "new" | "confirmed" | "done" | "cancelled" | "no_show";
 };
 
 export type MediaFile = { id: string; name: string; url: string; size: number; createdAt: number };

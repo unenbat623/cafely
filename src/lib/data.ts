@@ -186,17 +186,17 @@ export async function listReservations(shopId: string): Promise<Reservation[]> {
 export async function addReservation(
   shopId: string,
   r: Omit<Reservation, "id" | "createdAt" | "status">,
-): Promise<string> {
+): Promise<string | null> {
   const id = newId("r-");
-  await run(
-    "INSERT INTO reservations (id, shop_id, created_at, name, phone, date, time, guests, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')",
+  const saved = await get(
+    "INSERT INTO reservations (id, shop_id, created_at, name, phone, date, time, guests, note, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new') RETURNING id",
     [id, shopId, Date.now(), r.name, r.phone, r.date, r.time, r.guests, r.note],
   );
-  return id;
+  return saved ? id : null;
 }
 
 export async function setReservationStatus(shopId: string, id: string, status: Reservation["status"]) {
-  await run("UPDATE reservations SET status = ? WHERE id = ? AND shop_id = ?", [status, id, shopId]);
+  return get("UPDATE reservations SET status = ? WHERE id = ? AND shop_id = ? RETURNING id", [status, id, shopId]);
 }
 
 export async function deleteReservation(shopId: string, id: string) {

@@ -34,7 +34,7 @@ export default function ReserveForm({ site, lang, slug }: { site: SiteSettings; 
     }
   }, [state]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 
   return (
     <section id="reserve" className="section-pad">
@@ -60,11 +60,11 @@ export default function ReserveForm({ site, lang, slug }: { site: SiteSettings; 
             <div className="grid gap-4 sm:grid-cols-3">
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">{t.date}</span>
-                <input name="date" type="date" min={today} defaultValue={today} className="field" />
+                <input required name="date" type="date" min={today} defaultValue={today} className="field" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">{t.time}</span>
-                <input name="time" type="time" defaultValue="19:00" className="field" />
+                <input required name="time" type="time" defaultValue="19:00" className="field" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium">{t.guests}</span>
