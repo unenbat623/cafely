@@ -1,0 +1,50 @@
+[
+  {
+    "run": 1,
+    "version": "13.8.0",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "scores": {
+      "performance": 70,
+      "accessibility": 87,
+      "best-practices": 100,
+      "seo": 100,
+      "agentic-browsing": 50
+    },
+    "LCP": 5635.081,
+    "CLS": 0.009185824381826921
+  },
+  {
+    "run": 2,
+    "version": "13.8.0",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "scores": {
+      "performance": 95,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "agentic-browsing": 100
+    },
+    "LCP": 2965.6308750000003,
+    "CLS": 0.00671337000803857
+  },
+  {
+    "run": 3,
+    "version": "13.8.0",
+    "formFactor": "mobile",
+    "throttling": "simulate",
+    "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "scores": {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "agentic-browsing": 100
+    },
+    "LCP": 2030.5157999999997,
+    "CLS": 0.00671337000803857
+  }
+]
