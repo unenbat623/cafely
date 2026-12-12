@@ -47,7 +47,7 @@ const PLATFORM_FONTS: CSSProperties = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="mn" className={FONT_CLASSNAMES} style={PLATFORM_FONTS} suppressHydrationWarning>
+    <html data-scroll-behavior="smooth" lang="mn" className={FONT_CLASSNAMES} style={PLATFORM_FONTS} suppressHydrationWarning>
       <body className="min-h-svh antialiased">
         {children}
         <Toaster

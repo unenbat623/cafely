@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireShop, requireUser } from "@/lib/auth";
-import { deepMerge } from "@/lib/db";
+import { deepMerge, run } from "@/lib/db";
 import {
   createShop, deleteShop as removeShop, listShopsByOwner, readSettings,
   renameSlug, planLimits, writeSettings,
@@ -116,4 +116,14 @@ export async function deleteShopAction(slug: string): Promise<ActionState> {
   await removeShop(shop.id);
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard");
+}
+
+export async function publishSettings(slug: string) {
+  const { shop } = await requireShop(slug);
+  const draft = siteSchema.parse(await readSettings(shop.id));
+  if (draft.gallery.length > planLimits(shop).maxGallery) throw Error("Gallery limit");
+  await run(`UPDATE shops SET settings = ?, name = ?, updated_at = ?
+    WHERE id = ? AND EXISTS (SELECT 1 FROM site_drafts WHERE shop_id = ? AND settings = ?)`,
+    [JSON.stringify(draft), draft.brand.name, Date.now(), shop.id, shop.id, JSON.stringify(draft)]);
+  refresh(slug);
 }

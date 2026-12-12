@@ -157,6 +157,10 @@ const SCHEMA: string[] = [
      updated_at INTEGER NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_shops_owner ON shops(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS site_drafts (
+     shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE, settings TEXT NOT NULL)`,
+  `CREATE TRIGGER IF NOT EXISTS publish_site AFTER UPDATE OF settings ON shops
+   BEGIN DELETE FROM site_drafts WHERE shop_id = NEW.id; END`,
   `CREATE TABLE IF NOT EXISTS categories (
      id      TEXT PRIMARY KEY,
      shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,

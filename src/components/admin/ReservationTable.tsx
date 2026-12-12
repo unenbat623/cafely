@@ -100,7 +100,7 @@ export default function ReservationTable({ reservations }: { reservations: Reser
                       <span className="inline-flex items-center gap-1.5">
                         <Users size={14} /> {r.guests} хүн
                       </span>
-                      <span className="text-xs">{new Date(r.createdAt).toLocaleString("mn-MN")}</span>
+                      <span className="text-xs">{new Date(r.createdAt + 28800000).toISOString().slice(0,16).replace("T"," ")}</span>
                     </div>
                     {r.note ? (
                       <p className="mt-2 rounded-[calc(var(--radius)*0.5)] bg-[color-mix(in_oklab,var(--text)_6%,transparent)] px-3 py-2 text-sm">

@@ -74,8 +74,9 @@ export async function countShops(): Promise<number> {
 
 /* ------------------------------------------------------------ Тохиргоо */
 
-export async function readSettings(shopId: string): Promise<SiteSettings> {
-  const row = await get<{ settings: string }>("SELECT settings FROM shops WHERE id = ?", [shopId]);
+export async function readSettings(shopId: string, live = false): Promise<SiteSettings> {
+  const row = await get<{ settings: string }>(live ? "SELECT settings FROM shops WHERE id = ?" :
+    "SELECT coalesce(d.settings,s.settings) settings FROM shops s LEFT JOIN site_drafts d ON d.shop_id=s.id WHERE s.id=?", [shopId]);
   if (!row) return DEFAULT_SITE;
   try {
     return deepMerge(DEFAULT_SITE, JSON.parse(String(row.settings))) as SiteSettings;
@@ -85,12 +86,8 @@ export async function readSettings(shopId: string): Promise<SiteSettings> {
 }
 
 export async function writeSettings(shopId: string, settings: SiteSettings) {
-  await run("UPDATE shops SET settings = ?, name = ?, updated_at = ? WHERE id = ?", [
-    JSON.stringify(settings),
-    settings.brand.name,
-    Date.now(),
-    shopId,
-  ]);
+  await run(`INSERT INTO site_drafts VALUES (?,?) ON CONFLICT(shop_id) DO UPDATE SET settings=excluded.settings`,
+    [shopId, JSON.stringify(settings)]);
 }
 
 /* -------------------------------------------------------------- Үүсгэх */
@@ -176,7 +173,7 @@ export async function publicShop(slug: string) {
 }
 
 export async function publicSettings(shop: Shop) {
-  const settings = structuredClone(await readSettings(shop.id));
+  const settings = structuredClone(await readSettings(shop.id, true));
   if (planLimits(shop).id === "free") {
     settings.reservation.enabled = false;
     settings.sections.reserve = false;
