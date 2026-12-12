@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { dashboardShop } from "@/lib/auth";
 import { readSettings } from "@/lib/shops";
-import { listCategories, listItems, listReservations } from "@/lib/data";
+import { previewProducts, listCategories, listItems, listReservations } from "@/lib/data";
 import { all } from "@/lib/db";
 import { planById } from "@/lib/plans";
 import { formatPrice, openState } from "@/lib/utils";
@@ -143,13 +143,14 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
         <div className="space-y-5">
           <section className="card overflow-hidden p-0">
             <div className="border-b border-line px-4 py-3">
-              <h2 className="font-display text-sm font-bold">Сайт яг одоо</h2>
+              <h2 className="font-display text-sm font-bold">Сайтын загвар</h2>
             </div>
             <div className="aspect-16/13">
               <ShopPreview
                 theme={s.theme}
                 variant="card"
                 data={{
+                  products: await previewProducts(shop.id), logo: s.brand.logo,
                   name: s.brand.name,
                   tagline: s.brand.tagline,
                   heroTitle: s.hero.title,

@@ -49,6 +49,23 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   await expect(page.locator("input[name=image]")).toHaveValue(/webp$/, {timeout:15000});
   await click("Хадгалах");
   await expect(page.getByText("Flat White").first()).toBeVisible();
+  await page.goto(dashboard+"/theme");
+  const preview = page.locator("main [data-preview]");
+  const image = preview.getByRole("img",{name:"Flat White"});
+  await expect(image).toHaveAttribute("src", /uploads.*webp/);
+  const original = await image.getAttribute("src");
+  for (const preset of ["Latte","Matcha","Espresso"]) {
+    await click(preset);
+    await expect(preview).toHaveAttribute("data-preview",preset.toLowerCase());
+    await expect(image).toHaveAttribute("src",original);
+    await expect(preview).toContainText("8,500₮");
+  }
+  await page.getByLabel("Жишээ зураг, цэсээр харах").check();
+  await expect(preview).toContainText("Капучино");
+  await page.getByLabel("Жишээ зураг, цэсээр харах").uncheck();
+  await expect(image).toHaveAttribute("src",original);
+  await page.setViewportSize({width:1440,height:900});
+  await shot("theme1440");
   const menu = new URL("/s/"+slug+"/menu",page.url()).href;
   expect((await page.request.get("/api/qr?data=check&dark=ffffff")).status()).toBe(400);
   const qr = await page.request.get("/api/qr",{ params:{data:menu} });

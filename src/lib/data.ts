@@ -241,3 +241,13 @@ export async function deleteMedia(shopId: string, id: string) {
   await deleteFile(s(row.url), s(row.pathname));
   await run("DELETE FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
 }
+
+/** Keep previews scoped to the shop and exclude hidden categories. */
+export async function previewProducts(shopId: string) {
+  const rows = await all<{name:string;price:number;image:string;available:number}>(
+    `SELECT i.name, i.price, i.image, i.available FROM items i
+     JOIN categories c ON c.id=i.category_id AND c.shop_id=i.shop_id
+     WHERE i.shop_id=? AND c.visible=1
+     ORDER BY i.featured DESC, (i.image <> '') DESC, c.sort, i.sort, i.name LIMIT 3`, [shopId]);
+  return rows.map(row => ({ ...row, available: Boolean(row.available) }));
+}

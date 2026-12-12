@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { AlertCircle, ArrowRight, Check } from "lucide-react";
 import { createShopAction } from "@/actions/shop";
 import type { ActionState } from "@/actions/auth";
-import { DEFAULT_THEME, PRESETS } from "@/lib/theme";
+import { DEFAULT_THEME, PRESETS, presetLayout } from "@/lib/theme";
 import { slugify } from "@/lib/slug";
 import ShopPreview from "@/components/shared/ShopPreview";
 
@@ -27,7 +27,7 @@ export default function CreateShopForm() {
   const [sample, setSample] = useState(true);
 
   const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0];
-  const theme = { ...DEFAULT_THEME, ...preset, preset: preset.id };
+  const theme = { ...DEFAULT_THEME, ...preset, ...presetLayout(preset.id), preset: preset.id };
   const slug = slugify(name) || "myshop";
 
   return (
@@ -135,7 +135,7 @@ export default function CreateShopForm() {
           <div className="aspect-16/12">
             <ShopPreview
               theme={theme}
-              data={{ name: name || "Таны газрын нэр", tagline: tagline || "Товч уриа энд харагдана", heroTitle: name || "Таны газрын нэр" }}
+              data={{ products: sample ? undefined : [], image: sample ? undefined : "", name: name || "Таны газрын нэр", tagline: tagline || "Товч уриа энд харагдана", heroTitle: name || "Таны газрын нэр" }}
               className="h-full"
             />
           </div>

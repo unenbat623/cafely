@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Plus, QrCode, Settings2, Store } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { listShopsByOwner, readSettings } from "@/lib/shops";
-import { countItems, countNewReservations } from "@/lib/data";
+import { previewProducts, countItems, countNewReservations } from "@/lib/data";
 import { planById } from "@/lib/plans";
 import ShopPreview from "@/components/shared/ShopPreview";
 
@@ -18,6 +18,7 @@ export default async function DashboardHome() {
     shops.map(async (shop) => ({
       shop,
       settings: await readSettings(shop.id),
+      products: await previewProducts(shop.id),
       items: await countItems(shop.id),
       news: await countNewReservations(shop.id),
       plan: planById(shop.plan),
@@ -53,7 +54,7 @@ export default async function DashboardHome() {
         </div>
       ) : (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {cards.map(({ shop, settings, items, news, plan }) => {
+          {cards.map(({ shop, settings, products, items, news, plan }) => {
             return (
               <article key={shop.id} className="card group overflow-hidden hover:-translate-y-1 hover:border-brand/50 hover:elev-3">
                 <div className="relative aspect-16/10 overflow-hidden border-b border-line">
@@ -61,6 +62,7 @@ export default async function DashboardHome() {
                     theme={settings.theme}
                     variant="card"
                     data={{
+                      products, logo: settings.brand.logo,
                       name: settings.brand.name,
                       tagline: settings.brand.tagline,
                       heroTitle: settings.hero.title,

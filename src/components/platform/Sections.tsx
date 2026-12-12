@@ -185,15 +185,13 @@ export function Spotlight() {
               </div>
               <div className="space-y-2 p-4">
                 {[
-                  { name: "Капучино", price: "7,500₮", tag: "Эрэлттэй" },
-                  { name: "Авокадо тост", price: "16,500₮", tag: "Онцлох" },
-                  { name: "Тирамису", price: "12,000₮", tag: "" },
-                  { name: "Ароома бургер", price: "26,000₮", tag: "Халуун ногоотой" },
+                  { name: "Капучино", image: "/demo/cappuccino.jpg", price: "7,500₮", tag: "Эрэлттэй" },
+                  { name: "Авокадо тост", image: "/demo/avocado.jpg", price: "16,500₮", tag: "Онцлох" },
+                  { name: "Тирамису", image: "/demo/tiramisu.jpg", price: "12,000₮", tag: "" },
+                  { name: "Ароома бургер", image: "/demo/burger.jpg", price: "26,000₮", tag: "Халуун ногоотой" },
                 ].map((r) => (
                   <div key={r.name} className="flex items-center gap-3 rounded-xl border border-line p-2.5">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[color-mix(in_oklab,var(--brand)_14%,transparent)]">
-                      🍽️
-                    </span>
+                    <Image src={r.image} alt={r.name} width={48} height={48} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{r.name}</span>
                       <span className="text-xs text-brand">{r.price}</span>
