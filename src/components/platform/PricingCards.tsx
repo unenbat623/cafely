@@ -36,10 +36,10 @@ export default function PricingCards({ compact = false }: { compact?: boolean })
           </div>
 
           <Link
-            href={`/register?plan=${plan.id}`}
+            href="/register"
             className={`btn mt-6 w-full !py-3 ${plan.highlight ? "btn-gradient" : "btn-ghost"}`}
           >
-            {plan.price === 0 ? "Үнэгүй эхлэх" : "Сонгох"} <ArrowRight size={15} />
+            {plan.price === 0 ? "Үнэгүй эхлэх" : "Эхлэл багцаар бүртгүүлэх"} <ArrowRight size={15} />
           </Link>
 
           <ul className="mt-7 space-y-3 text-sm">

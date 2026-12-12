@@ -8,7 +8,7 @@ const COLS = [
       { href: "/#features", label: "Боломжууд" },
       { href: "/#templates", label: "Дизайн загварууд" },
       { href: "/pricing", label: "Үнийн санал" },
-      { href: "/s/aroma", label: "Жишээ сайт" },
+      { href: "/#preview", label: "Жишээ сайт" },
     ],
   },
   {

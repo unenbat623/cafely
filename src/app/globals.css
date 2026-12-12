@@ -6,15 +6,15 @@
    -------------------------------------------------------------------------- */
 :root {
   /* Платформын үндсэн палитр (Zochil маягийн гүн ягаан-хөх) */
-  --bg: #06060f;
-  --surface: #0f0f1e;
+  --bg: #10121c;
+  --surface: #1a1e2c;
   --text: #edecf7;
-  --muted: #9694b4;
-  --brand: #7c5cff;
+  --muted: #b0b6cb;
+  --brand: #929bff;
   --brand-fg: #ffffff;
-  --accent: #ff4d8d;
+  --accent: #8ca6fc;
   --accent-fg: #ffffff;
-  --radius: 18px;
+  --radius: 12px;
   --container: 1180px;
   --hero-h: 92svh;
   --hero-overlay: 0.62;
@@ -176,12 +176,7 @@ select.field option { background: var(--surface); color: var(--text); }
    Платформын (zochil.mn маягийн) дизайн туслахууд
    ========================================================================== */
 
-@utility gradient-text {
-  background: linear-gradient(100deg, var(--text) 10%, var(--brand) 50%, var(--accent) 90%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+@utility gradient-text { color: var(--brand); }
 
 @utility glass-panel {
   background: color-mix(in oklab, var(--surface) 62%, transparent);
@@ -203,8 +198,8 @@ select.field option { background: var(--surface); color: var(--text); }
   pointer-events: none;
   will-change: transform;
 }
-.orb-a { background: radial-gradient(circle, #7c5cff, transparent 70%); }
-.orb-b { background: radial-gradient(circle, #ff4d8d, transparent 70%); }
+.orb-a { background: radial-gradient(circle, #929bff, transparent 70%); }
+.orb-b { background: radial-gradient(circle, #8ca6fc, transparent 70%); }
 .orb-c { background: radial-gradient(circle, #22d3ee, transparent 70%); }
 
 @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-26px); } }
@@ -245,7 +240,7 @@ select.field option { background: var(--surface); color: var(--text); }
 }
 
 .btn-gradient {
-  background: linear-gradient(100deg, var(--brand), var(--accent));
+  background: #4952d6;
   color: #fff;
   box-shadow: 0 14px 40px -16px var(--brand);
 }
@@ -498,3 +493,18 @@ button:focus-visible,
 }
 
 .card { transition: border-color var(--dur) var(--ease-out-quint), transform var(--dur) var(--ease-out-quint), box-shadow var(--dur) var(--ease-out-quint); }
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f8f9fc;
+    --surface: #fff;
+    --text: #111827;
+    --muted: #505c70;
+    --brand: #4952d6;
+    --accent: #405cc0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}

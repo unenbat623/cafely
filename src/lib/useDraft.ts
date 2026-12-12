@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
 
 /** Формын түр төлөв — mutate маягаар засаад immutable-аар хадгална */
 export function useDraft<T>(initial: T) {
@@ -22,6 +22,13 @@ export function useDraft<T>(initial: T) {
   const reset = useCallback(() => setDraft(structuredClone(saved)), [saved]);
 
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   return { draft, setDraft, update, dirty, commit, reset };
 }

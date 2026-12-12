@@ -23,23 +23,26 @@ export default function QrStudio({
   brandName,
   tagline,
   primary,
+  canonical,
   logoUrl,
 }: {
   slug: string;
   brandName: string;
   tagline: string;
   primary: string;
+  canonical?: string;
   logoUrl?: string;
 }) {
-  const origin = useOrigin();
+  const current = useOrigin();
+  const origin = canonical || current;
 
   const [target, setTarget] = useState<Target>("menu");
   const [custom, setCustom] = useState("");
   const [size, setSize] = useState(800);
-  const [margin, setMargin] = useState(2);
+  const [margin, setMargin] = useState(4);
   const [dark, setDark] = useState("#111111");
   const [light, setLight] = useState("#ffffff");
-  const [logoMode, setLogoMode] = useState<LogoMode>(logoUrl ? "brand" : "emoji");
+  const [logoMode, setLogoMode] = useState<LogoMode>("none");
   const [emoji, setEmoji] = useState("☕");
 
   const [template, setTemplate] = useState<Template>("framed");
@@ -171,7 +174,7 @@ export default function QrStudio({
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <Range label="Нягтрал" value={size} onChange={setSize} min={300} max={2000} step={50} suffix="px" />
-              <Range label="Хүрээний зай" value={margin} onChange={setMargin} min={0} max={6} />
+              <Range label="Хүрээний зай" value={margin} onChange={setMargin} min={4} max={6} />
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">

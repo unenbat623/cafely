@@ -12,6 +12,7 @@ export default async function QrPage({ params }: { params: Promise<{ slug: strin
   const s = await readSettings(shop.id);
   return (
     <QrStudio
+      canonical={process.env.SITE_URL}
       slug={slug}
       brandName={s.brand.name}
       tagline={s.brand.tagline}

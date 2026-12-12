@@ -33,7 +33,7 @@ export default async function LandingPage() {
                 Энгийн, <span className="gradient-text">ойлгомжтой үнэ</span>
               </h2>
               <p className="mt-4 text-base leading-relaxed muted-text">
-                Үнэгүй эхэлж, бизнес чинь өсөхөд багцаа ахиулаарай. Хүссэн үедээ цуцалж болно.
+                Одоогоор Эхлэл багцад үнэгүй бүртгүүлэх боломжтой.
               </p>
             </div>
             <div className="mt-14">
