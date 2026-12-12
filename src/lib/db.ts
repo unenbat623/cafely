@@ -98,7 +98,16 @@ async function init(): Promise<Driver> {
         );
 
   await driver.runMany(SCHEMA);
-  await seedDemo(driver);
+  if (driver.kind === "sqlite" && process.env.NODE_ENV === "development" && process.env.SEED_DEMO === "1") {
+    await driver.run("BEGIN IMMEDIATE", []);
+    try {
+      await seedDemo(driver);
+      await driver.run("COMMIT", []);
+    } catch (error) {
+      await driver.run("ROLLBACK", []);
+      throw error;
+    }
+  }
   return driver;
 }
 

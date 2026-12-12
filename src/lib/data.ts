@@ -71,9 +71,8 @@ export async function moveCategory(shopId: string, id: string, dir: -1 | 1) {
   const j = i + dir;
   if (i < 0 || j < 0 || j >= list.length) return;
   [list[i], list[j]] = [list[j], list[i]];
-  for (const [idx, c] of list.entries()) {
-    await run("UPDATE categories SET sort = ? WHERE id = ? AND shop_id = ?", [idx + 1, c.id, shopId]);
-  }
+  await run(`UPDATE categories SET sort=ordering.key+1 FROM json_each(?) ordering
+    WHERE categories.shop_id=? AND categories.id=ordering.value`, [JSON.stringify(list.map(c=>c.id)),shopId]);
 }
 
 /* -------------------------------------------------------------- Бараа */
@@ -153,9 +152,9 @@ export async function moveItem(shopId: string, id: string, dir: -1 | 1) {
   const j = i + dir;
   if (j < 0 || j >= siblings.length) return;
   [siblings[i], siblings[j]] = [siblings[j], siblings[i]];
-  for (const [idx, x] of siblings.entries()) {
-    await run("UPDATE items SET sort = ? WHERE id = ? AND shop_id = ?", [idx + 1, x.id, shopId]);
-  }
+  await run(`UPDATE items SET sort=ordering.key+1 FROM json_each(?) ordering
+    WHERE items.shop_id=? AND items.category_id=? AND items.id=ordering.value`,
+    [JSON.stringify(siblings.map(x=>x.id)),shopId,item.categoryId]);
 }
 
 export async function nextSort(shopId: string, table: "categories" | "items", categoryId?: string): Promise<number> {

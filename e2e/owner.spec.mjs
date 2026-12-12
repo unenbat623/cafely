@@ -28,6 +28,7 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   expect((await page.request.get("/api/health")).status()).toBe(200);
   await page.goto(dashboard+"/content");
   await page.locator("main input:not([type=hidden])").first().fill("River Coffee");
+  await page.locator("main input:not([type=hidden]):not([type=file])").nth(5).fill("River Coffee");
   await page.getByRole("button",{name:"Хадгалах",exact:true}).click();
   await page.getByRole("button",{name:"Нийтлэх",exact:true}).click({timeout:10000});
   await expect(page.getByText("River Coffee").filter({visible:true}).first()).toBeVisible({timeout:10000});
@@ -63,6 +64,7 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   await page.locator("#reserve input[name=name]").fill("Guest Test");
   await page.locator("#reserve input[name=phone]").fill("99000001");
   await page.locator("#reserve input[name=date]").fill(new Date(Date.now()+172800000).toISOString().slice(0,10));
+  await page.locator("#reserve select[name=time]").selectOption("19:00",{timeout:10000});
   await page.locator("#reserve button[type=submit]").click();
   await expect(page.locator("#reserve input[name=name]")).toHaveValue("");
   await page.goto(dashboard+"/reservations");

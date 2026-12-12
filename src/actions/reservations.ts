@@ -1,6 +1,7 @@
 "use server";
 
-import { acceptsSlot } from "@/lib/booking";
+import { all } from "@/lib/db";
+import { slotsFor } from "@/lib/booking";
 import { allowAttempt } from "@/lib/auth";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -35,7 +36,7 @@ export async function createReservation(_prev: ActionState, formData: FormData):
   const input = parsed.data;
   input.phone = input.phone.replace(/[ ()-]/g, "");
   if (!/^\+?[0-9]{6,15}$/.test(input.phone) || input.name.trim().length < 2) return { error: "Нэр, утсаа шалгана уу" };
-  if (!acceptsSlot(settings.hours, input.date, input.time) || input.guests > settings.reservation.maxGuests)
+  if (!slotsFor(settings.hours, input.date).includes(input.time) || input.guests > settings.reservation.maxGuests)
     return { error: "Улаанбаатарын цагаар ажиллах цаг, хүний тоог шалгана уу" };
   if (!(await allowAttempt("reservation", shop.id + input.phone))) return { error: "Дараа дахин оролдоно уу" };
   if (!(await addReservation(shop.id, input))) return { error: "Давхардсан эсвэл суудал хүрэлцэхгүй байна" };
@@ -56,4 +57,17 @@ export async function removeReservation(slug: string, id: string): Promise<Actio
   await deleteReservation(shop.id, id);
   revalidatePath(`/dashboard/${slug}/reservations`);
   return { ok: true, message: "Устлаа" };
+}
+
+export async function availableTimes(slug: string, date: string, guests: number) {
+  if (!z.string().max(64).safeParse(slug).success || !z.iso.date().safeParse(date).success ||
+      !z.number().int().positive().max(200).safeParse(guests).success) return [];
+  const shop = await getShopBySlug(slug);
+  if (!shop || shop.status !== "active") return [];
+  const settings = await publicSettings(shop);
+  if (!settings.sections.reserve || !settings.reservation.enabled) return [];
+  const rows = await all<{time:string; used:number}>(`SELECT time,sum(guests) used FROM reservations
+    WHERE shop_id=? AND date=? AND status IN ('new','confirmed') GROUP BY time`,[shop.id,date]);
+  const used = new Map(rows.map(r => [r.time,Number(r.used)]));
+  return slotsFor(settings.hours,date).filter(time => guests + (used.get(time) ?? 0) <= settings.reservation.maxGuests);
 }

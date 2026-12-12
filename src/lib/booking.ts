@@ -10,3 +10,12 @@ export function acceptsSlot(hours: Hours, date: string, time: string, now = Date
   if (previous && !previous.closed && previous.open > previous.close && time < previous.close) return true;
   return !!today && !today.closed && time >= today.open && (today.close < today.open || time < today.close);
 }
+
+export function slotsFor(hours: Hours, date: string, now = Date.now()) {
+  const slots: string[] = [];
+  for (let i = 0; i < 48; i++) {
+    const time = String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00");
+    if (acceptsSlot(hours, date, time, now)) slots.push(time);
+  }
+  return slots;
+}

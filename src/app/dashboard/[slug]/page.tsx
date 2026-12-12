@@ -6,6 +6,7 @@ import {
 import { dashboardShop } from "@/lib/auth";
 import { readSettings } from "@/lib/shops";
 import { listCategories, listItems, listReservations } from "@/lib/data";
+import { all } from "@/lib/db";
 import { planById } from "@/lib/plans";
 import { formatPrice, openState } from "@/lib/utils";
 import ShopPreview from "@/components/shared/ShopPreview";
@@ -19,6 +20,10 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
   const categories = await listCategories(shop.id);
   const items = await listItems(shop.id);
   const reservations = await listReservations(shop.id);
+  const activity = await all<{status:string; requests:number; guests:number}>(`SELECT status,count(*) requests,sum(guests) guests
+    FROM reservations WHERE shop_id=? AND created_at>=? GROUP BY status ORDER BY requests DESC`,
+    [shop.id,new Date().getTime()-30*86400000]);
+  const labels:Record<string,string> = {new:"Шинэ",confirmed:"Баталгаажсан",done:"Ирсэн",cancelled:"Цуцалсан",no_show:"Ирээгүй"};
   const newRes = reservations.filter((r) => r.status === "new");
   const status = openState(s.hours);
   const plan = planById(shop.plan);
@@ -207,6 +212,13 @@ export default async function ShopOverview({ params }: { params: Promise<{ slug:
           </section>
         </div>
       </div>
+      <section className="card space-y-3 p-5">
+        <h2 className="font-display text-lg font-semibold">Захиалга · сүүлийн 30 хоног</h2>
+        {!activity.length && <p className="muted-text">Энэ хугацаанд хүсэлт ирээгүй.</p>}
+        {activity.map(row => <div key={row.status} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3 text-sm">
+          <span>{labels[row.status] ?? row.status}</span><span>{row.requests} хүсэлт · {row.guests} хүн</span>
+        </div>)}
+      </section>
     </div>
   );
 }
