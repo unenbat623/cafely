@@ -52,7 +52,7 @@ export async function getUserById(id: string): Promise<User | null> {
 }
 
 export async function authenticate(email: string, password: string): Promise<User | null> {
-  const row = await get<UserRow>("SELECT * FROM users WHERE email = ?", [normalizeEmail(email)]);
+  const row = await get<UserRow>("SELECT * FROM users WHERE email = ? AND id NOT IN (SELECT user_id FROM suspended)", [normalizeEmail(email)]);
   if (!row || !verifyPassword(password, String(row.salt), String(row.hash))) return null;
   return toUser(row);
 }
@@ -103,7 +103,7 @@ export async function currentUser(): Promise<User | null> {
   const token = jar.get(COOKIE)?.value;
   if (!token) return null;
   const rows = await all<UserRow>(
-    "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?",
+    "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ? AND u.id NOT IN (SELECT user_id FROM suspended)",
     [digest(token), Date.now()],
   );
   return rows[0] ? toUser(rows[0]) : null;

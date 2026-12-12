@@ -243,6 +243,15 @@ const SCHEMA: string[] = [
    WHEN (SELECT count(*) FROM shops WHERE owner_id = NEW.owner_id) >=
    (SELECT coalesce(max(CASE plan WHEN 'pro' THEN 20 WHEN 'basic' THEN 3 ELSE 1 END),1) FROM shops WHERE owner_id = NEW.owner_id)
    BEGIN SELECT RAISE(ABORT, 'Shop limit'); END`,
+  `CREATE TABLE IF NOT EXISTS access_events (
+    id INTEGER PRIMARY KEY, actor TEXT NOT NULL, target TEXT NOT NULL,
+    action TEXT CHECK(action IN ('suspend','restore')), created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS suspended (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE)`,
+  `CREATE TRIGGER IF NOT EXISTS suspend_owner AFTER INSERT ON access_events WHEN NEW.action='suspend'
+   BEGIN INSERT OR IGNORE INTO suspended VALUES (NEW.target);
+   DELETE FROM sessions WHERE user_id=NEW.target; END`,
+  `CREATE TRIGGER IF NOT EXISTS restore_owner AFTER INSERT ON access_events WHEN NEW.action='restore'
+   BEGIN DELETE FROM suspended WHERE user_id=NEW.target; END`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, hits INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_attempts_until ON attempts(until_ms)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,

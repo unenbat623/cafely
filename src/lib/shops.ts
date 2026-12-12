@@ -54,7 +54,7 @@ export async function uniqueSlug(base: string): Promise<string> {
 /* --------------------------------------------------------------- Query */
 
 export async function getShopBySlug(slug: string): Promise<Shop | null> {
-  const row = await get<ShopRow>(`SELECT ${COLS} FROM shops WHERE slug = ?`, [slug]);
+  const row = await get<ShopRow>(`SELECT ${COLS} FROM shops WHERE slug = ? AND owner_id NOT IN (SELECT user_id FROM suspended)`, [slug]);
   return row ? toShop(row) : null;
 }
 
