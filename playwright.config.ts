@@ -6,6 +6,9 @@ export default defineConfig({
   // All tests share one dev server. When one test compiles a new route, the dev
   // server's hot reload refreshes every open page and aborts other tests' navigations.
   workers: 1,
+  globalSetup: "./e2e/warmup.mjs",
+  // A cold CI dev server can still reload a page mid-test; one retry absorbs that.
+  retries: process.env.CI ? 1 : 0,
   use: { baseURL, channel: process.env.CI ? undefined : "chrome", screenshot: "only-on-failure" },
   webServer: {
     command: "npm run dev -- --webpack --hostname 127.0.0.1 -p 3191",
