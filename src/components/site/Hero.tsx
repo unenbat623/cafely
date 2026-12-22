@@ -1,15 +1,17 @@
 "use client";
 
+import { useHours } from "@/lib/useHours";
+
 import Image from "next/image";
 import { motion } from "motion/react";
 import { ArrowRight, Clock, MapPin, Phone } from "lucide-react";
 import type { SiteSettings } from "@/lib/types";
 import { dict, type Lang, pick } from "@/lib/i18n";
-import { mapsDirectionsUrl, openState, telHref } from "@/lib/utils";
+import { mapsDirectionsUrl, telHref } from "@/lib/utils";
 
 export default function Hero({ site, lang, slug }: { slug: string; site: SiteSettings; lang: Lang }) {
   const t = dict(lang);
-  const status = openState(site.hours);
+  const status = useHours(site.hours);
   const style = site.theme.heroStyle;
   const title = pick(lang, site.hero.title, site.hero.titleEn) || pick(lang, site.brand.name, site.brand.nameEn);
   const subtitle = pick(lang, site.hero.subtitle, site.hero.subtitleEn);
@@ -38,9 +40,9 @@ export default function Hero({ site, lang, slug }: { slug: string; site: SiteSet
         <span className={`h-2 w-2 rounded-full ${status.open ? "bg-emerald-400 pulse-ring" : "bg-red-400"}`} />
         <Clock size={15} className="opacity-70" />
         {status.open ? t.openNow : t.closedNow}
-        {status.today && !status.today.closed ? (
+        {status.active ? (
           <span className="muted-text">
-            · {status.today.open}–{status.today.close}
+            · {status.active.open}–{status.active.close}
           </span>
         ) : null}
       </span>
@@ -111,7 +113,7 @@ export default function Hero({ site, lang, slug }: { slug: string; site: SiteSet
           className="relative aspect-4/5 sm:aspect-square lg:aspect-4/5 overflow-hidden rounded-card border border-line"
         >
           {site.hero.image ? (
-            <Image src={site.hero.image} alt={title} fill priority unoptimized className="object-cover" />
+            <Image src={site.hero.image} alt={title} fill loading="eager" fetchPriority="high" unoptimized className="object-cover" />
           ) : (
             <Placeholder />
           )}
@@ -135,7 +137,7 @@ export default function Hero({ site, lang, slug }: { slug: string; site: SiteSet
     <section className="relative isolate flex items-end" style={{ minHeight: "var(--hero-h)" }}>
       <div className="absolute inset-0 -z-10">
         {site.hero.image ? (
-          <Image src={site.hero.image} alt={title} fill priority unoptimized className="object-cover" />
+          <Image src={site.hero.image} alt={title} fill loading="eager" fetchPriority="high" unoptimized className="object-cover" />
         ) : (
           <Placeholder />
         )}

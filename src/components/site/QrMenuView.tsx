@@ -1,5 +1,7 @@
 "use client";
 
+import { useHours } from "@/lib/useHours";
+
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,8 +9,8 @@ import { ArrowLeft, Globe, LayoutGrid, List, Phone } from "lucide-react";
 import type { Category, MenuItem, SiteSettings } from "@/lib/types";
 import { dict, pick } from "@/lib/i18n";
 import { useLang } from "@/lib/useLang";
-import { openState, telHref } from "@/lib/utils";
-import MenuList from "./MenuList";
+import { telHref } from "@/lib/utils";
+import OrderMenu from "./OrderMenu";
 import PwaSetup from "@/components/platform/PwaSetup";
 
 export default function QrMenuView({
@@ -16,25 +18,27 @@ export default function QrMenuView({
   categories,
   items,
   slug,
+  enabled,
   table = "",
 }: {
   site: SiteSettings;
   categories: Category[];
   items: MenuItem[];
   slug: string;
+  enabled:boolean;
   table?: string;
 }) {
   const [lang, changeLang] = useLang();
   const [layout, setLayout] = useState<"grid" | "list">(site.theme.menuLayout === "grid" ? "grid" : "list");
   const t = dict(lang);
-  const status = openState(site.hours);
+  const status = useHours(site.hours);
 
   return (
     <div className="min-h-svh" style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))" }}>
       <header className="relative overflow-hidden border-b border-line" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         {site.hero.image ? (
           <>
-            <Image src={site.hero.image} alt="" fill unoptimized className="object-cover opacity-30" />
+            <Image src={site.hero.image} alt="" fill unoptimized loading="eager" fetchPriority="high" className="object-cover opacity-50" />
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[var(--bg)]" />
           </>
         ) : null}
@@ -89,7 +93,7 @@ export default function QrMenuView({
                 }`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${status.open ? "bg-emerald-400" : "bg-red-400"}`} />
-                {status.label}
+                {lang === "en" ? (status.open ? t.openNow : t.closedNow) : status.label}
               </span>
               {table ? (
                 <span className="inline-flex items-center gap-1.5 rounded-pill bg-brand px-3.5 py-1.5 text-xs font-bold text-brand-fg">
@@ -102,17 +106,22 @@ export default function QrMenuView({
       </header>
 
       <main className="container-x pt-4">
-        <MenuList
+        {enabled && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand/10 p-4 text-sm">
+          <span>{lang==="mn"?"Ширээнд эсвэл авч явах · Касс дээр төлнө":"Dine in or takeaway · Pay at counter"}</span>
+          {site.contact.phone && <a href={telHref(site.contact.phone)} className="text-brand">{site.contact.phone}</a>}
+          {site.reservation.enabled && site.sections.reserve && <Link href={`/s/${slug}#reserve`}>{t.reserve}</Link>}
+        </div>}
+        <OrderMenu slug={slug} table={table} enabled={enabled}
           categories={categories}
           items={items}
           currency={site.currency}
           lang={lang}
           layout={layout}
-          stickyTabs
+
         />
       </main>
 
-      {site.contact.phone ? (
+      {site.contact.phone && !enabled ? (
         <div
           className="fixed inset-x-0 bottom-0 z-40 glass border-t border-line px-3 pt-3 no-print"
           style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 0.75rem)" }}
@@ -121,9 +130,9 @@ export default function QrMenuView({
             <a href={telHref(site.contact.phone)} className="btn btn-primary flex-1 !py-3.5">
               <Phone size={18} /> {t.callNow}
             </a>
-            <Link href={`/s/${slug}#reserve`} className="btn btn-ghost !py-3.5">
+            {site.reservation.enabled && site.sections.reserve && <Link href={`/s/${slug}#reserve`} className="btn btn-ghost !py-3.5">
               {t.reserve}
-            </Link>
+            </Link>}
           </div>
         </div>
       ) : null}

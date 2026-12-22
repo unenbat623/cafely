@@ -118,7 +118,15 @@ test("menu ordering, drafts, media isolation and suspension revocation",async ()
   const file = await menu.saveMedia(shop.id,await raster(readFileSync("public/demo/latte.jpg")),".webp","image");
   await menu.deleteMedia("another",file.id);
   assert.equal((await menu.listMedia(shop.id)).length,1);
-  await menu.deleteMedia(shop.id,file.id);
+  await run("UPDATE items SET image=? WHERE shop_id=?",[file.url,shop.id]);
+  assert.equal(await menu.deleteMedia(shop.id,file.id),false);
+  await run("UPDATE items SET image='' WHERE shop_id=?",[shop.id]);
+  settings.brand.logo=file.url;
+  await shops.writeSettings(shop.id,settings);
+  assert.equal(await menu.deleteMedia(shop.id,file.id),false);
+  settings.brand.logo="";
+  await shops.writeSettings(shop.id,settings);
+  assert.equal(await menu.deleteMedia(shop.id,file.id),true);
   assert.equal((await menu.listMedia(shop.id)).length,0);
   await run("INSERT INTO sessions VALUES('before',?,9999999999999,1)",[owner.id]);
   await run("INSERT INTO access_events(actor,target,action,created_at) VALUES('test',?,'suspend',1)",[owner.id]);

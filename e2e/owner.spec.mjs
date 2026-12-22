@@ -28,6 +28,16 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   await register(page, slug);
   expect((await page.request.get("/admin")).status()).toBe(404);
   expect((await page.request.get("/api/health")).status()).toBe(200);
+  await page.goto(dashboard+"/attendance");
+  await page.getByLabel("Ажилтны нэр, код").fill("Barista 01");
+  await page.getByRole("button",{name:"Ажилтан нэмэх"}).click();
+  await page.getByRole("button",{name:"Ирсэн",exact:true}).click();
+  await page.getByRole("button",{name:"Явсан",exact:true}).click();
+  await expect(page.locator("main summary").filter({hasText:"Barista 01"})).toBeVisible();
+  const reportUrl = await page.getByText("CSV татах").getAttribute("href");
+  const csv = await page.request.get(reportUrl);
+  expect(csv.headers()["cache-control"]).toContain("no-store");
+  expect(await csv.text()).toContain("Barista 01");
   await page.goto(dashboard+"/content");
   await page.locator("main input:not([type=hidden])").first().fill("River Coffee");
   await page.locator("main input:not([type=hidden]):not([type=file])").nth(6).fill("River Coffee");
@@ -96,6 +106,10 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   const second = await browser.newPage({baseURL:new URL(page.url()).origin});
   await register(second, slug+"b");
   expect((await second.request.get("/api/media?shop="+slug)).status()).toBe(403);
+  expect((await second.request.get(reportUrl)).status()).toBe(404);
+  await second.goto(dashboard+"/attendance");
+  await expect(second).toHaveURL(/\/dashboard$/);
+  await expect(second.getByText("Barista 01")).toHaveCount(0);
   await second.goto(dashboard+"/reservations");
   await expect(second).toHaveURL(/\/dashboard$/);
   await expect(second.getByText("Guest Test")).toHaveCount(0);
@@ -116,5 +130,18 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
       if ([390,1440].includes(width)) await shot(name+width);
     }
   }
+  expect((await page.request.get("/admin/maps")).status()).toBe(404);
+  const fixture = new DatabaseSync("data/browser-test.db");
+  fixture.prepare("UPDATE users SET role='admin' WHERE email=?").run(slug+"@example.org");
+  fixture.close();
+  await page.goto("/admin/maps");
+  const card = page.locator("main form.card").first();
+  const cafe = await card.locator("h2").innerText();
+  await card.getByRole("button",{name:"Нуух",exact:true}).click();
+  await expect(page.getByText("Нуусан · 1")).toBeVisible();
+  await page.getByText("Нуусан · 1").click();
+  await expect(card.locator("h2")).toHaveText(cafe);
+  await card.getByText("Шалгаагүй төлөвт буцаах").click();
+  await expect(page.getByText("Нуусан · 0")).toBeVisible();
   expect(errors).toEqual([]);
 });

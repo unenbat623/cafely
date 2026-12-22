@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireShop, requireUser } from "@/lib/auth";
-import { deepMerge, run } from "@/lib/db";
+import { deepMerge, get, run } from "@/lib/db";
 import {
   createShop, deleteShop as removeShop, listShopsByOwner, readSettings,
   renameSlug, planLimits, writeSettings, slugify,
@@ -120,10 +120,13 @@ export async function deleteShopAction(slug: string): Promise<ActionState> {
 
 export async function publishSettings(slug: string) {
   const { shop } = await requireShop(slug);
-  const draft = siteSchema.parse(await readSettings(shop.id));
+  const row = await get<{settings:string}>("SELECT settings FROM site_drafts WHERE shop_id=?", [shop.id]);
+  if (!row) return;
+  const draft = siteSchema.parse(deepMerge(DEFAULT_SITE, JSON.parse(row.settings)));
   if (draft.gallery.length > planLimits(shop).maxGallery) throw Error("Gallery limit");
   await run(`UPDATE shops SET settings = ?, name = ?, updated_at = ?
     WHERE id = ? AND EXISTS (SELECT 1 FROM site_drafts WHERE shop_id = ? AND settings = ?)`,
-    [JSON.stringify(draft), draft.brand.name, Date.now(), shop.id, shop.id, JSON.stringify(draft)]);
+    [JSON.stringify(draft), draft.brand.name, Date.now(), shop.id, shop.id, row.settings]);
+  revalidatePath("/");
   refresh(slug);
 }

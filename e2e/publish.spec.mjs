@@ -1,0 +1,46 @@
+import { test,expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { PNG } from "pngjs";
+import jsQR from "jsqr";
+
+test("publish a cafe and decode the selected table download",async ({page,context})=>{
+  const slug = "roast"+Date.now();
+  const owner = "/dashboard/"+slug;
+  await page.goto("/register");
+  const password = crypto.randomUUID();
+  for (const [key,value] of Object.entries({shopName:slug,name:"Test Owner",email:slug+"@example.org",password,confirm:password}))
+    await page.locator("input[name="+key+"]").fill(value);
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL("**"+owner+"**",{timeout:20000});
+  await page.goto(owner+"/contact",{waitUntil:"domcontentloaded"});
+  await page.getByLabel("Улаанбаатар хотын дүүрэг").selectOption("Хан-Уул");
+  await page.getByLabel("Хаяг (монгол)").fill("Туршилтын хаяг "+slug);
+  await page.getByRole("button",{name:/Цагаа нягталсан/}).click();
+  await expect(page.getByLabel("Улаанбаатар хотын дүүрэг")).toHaveValue("Хан-Уул");
+  await expect(page.getByLabel("Хаяг (монгол)")).toHaveValue("Туршилтын хаяг "+slug);
+  await page.getByRole("button",{name:"Хадгалах",exact:true}).click();
+  const publish = page.getByRole("button",{name:"Нийтлэх",exact:true});
+  await expect(publish).toBeVisible({timeout:10000});
+  const publicPage = await context.newPage();
+  await publicPage.goto("/?q="+slug);
+  await expect(publicPage.getByText("Тохирох газар олдсонгүй.")).toBeVisible();
+  await publish.click();
+  await expect(publish).toHaveCount(0,{timeout:10000});
+  await publicPage.reload();
+  await expect(publicPage.getByRole("article")).toContainText("Туршилтын хаяг "+slug);
+  await expect(publicPage.getByRole("article")).toContainText(/Нээлттэй|Хаалттай|хаасан|Амарч/);
+  await publicPage.close();
+  await page.goto(owner+"/qr");
+  await page.getByRole("button",{name:/Ширээ бүрт тусдаа QR/}).click();
+  await page.getByLabel("Ширээний тоо").fill("3");
+  await page.getByLabel("Татах ширээ").selectOption("2");
+  const url = new URL("/s/"+slug+"/menu?table=3",page.url()).href;
+  await expect(page.getByText(url,{exact:true}).first()).toBeVisible({timeout:15000});
+  const file = page.waitForEvent("download");
+  await page.getByRole("button",{name:"PNG",exact:true}).click();
+  const {data,width,height} = PNG.sync.read(await readFile(await (await file).path()));
+  expect(jsQR(new Uint8ClampedArray(data),width,height)?.data).toBe(url);
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
+  await page.getByRole("button",{name:"Холбоос хуулах"}).click();
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe(url);
+});

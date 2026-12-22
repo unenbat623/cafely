@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesSearch, searchIndex } from "@/lib/search";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
@@ -21,6 +22,7 @@ export default function MenuList({
   layout = "grid",
   showSearch = true,
   stickyTabs = false,
+  controls,
 }: {
   categories: Category[];
   items: MenuItem[];
@@ -29,6 +31,7 @@ export default function MenuList({
   layout?: Layout;
   showSearch?: boolean;
   stickyTabs?: boolean;
+  controls?: (item:MenuItem)=>React.ReactNode;
 }) {
   const t = dict(lang);
   const [active, setActive] = useState<string>("all");
@@ -42,7 +45,7 @@ export default function MenuList({
     return items.filter((it) => {
       if (active !== "all" && it.categoryId !== active) return false;
       if (!q) return true;
-      return [it.name, it.nameEn, it.description, it.descriptionEn].some((v) => v.toLowerCase().includes(q));
+      return matchesSearch(searchIndex([it.name, it.nameEn, it.description, it.descriptionEn]), q);
     });
   }, [items, active, query]);
 
@@ -82,7 +85,7 @@ export default function MenuList({
           </div>
         ) : null}
 
-        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:justify-center">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:justify-center-safe">
           <Pill active={active === "all"} onClick={() => setActive("all")}>
             {t.all}
           </Pill>
@@ -109,16 +112,19 @@ export default function MenuList({
               </h3>
 
               {layout === "grid" ? (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {list.map((it, i) => (
-                    <GridCard key={it.id} item={it} currency={currency} lang={lang} index={i} onOpen={setDetail} />
+                    <div key={it.id} className="card flex min-w-0 flex-col overflow-hidden !rounded-3xl transition hover:-translate-y-1 hover:border-brand/50">
+                      <GridCard item={it} currency={currency} lang={lang} index={i} onOpen={setDetail} />
+                      {controls && it.available && <div className="mt-auto px-4 pb-4">{controls(it)}</div>}
+                    </div>
                   ))}
                 </div>
               ) : (
                 <div className={layout === "compact" ? "space-y-2" : "space-y-3"}>
                   {list.map((it, i) => (
+                    <div key={it.id} className="space-y-2">
                     <RowCard
-                      key={it.id}
                       item={it}
                       currency={currency}
                       lang={lang}
@@ -126,6 +132,8 @@ export default function MenuList({
                       compact={layout === "compact"}
                       onOpen={setDetail}
                     />
+                    {controls?.(it)}
+                    </div>
                   ))}
                 </div>
               )}
@@ -135,7 +143,7 @@ export default function MenuList({
       )}
 
       <AnimatePresence>
-        {detail ? <ItemDialog item={detail} currency={currency} lang={lang} onClose={() => setDetail(null)} /> : null}
+        {detail ? <ItemDialog item={detail} controls={controls} currency={currency} lang={lang} onClose={() => setDetail(null)} /> : null}
       </AnimatePresence>
     </div>
   );
@@ -162,9 +170,10 @@ function Tags({ tags, lang }: { tags: string[]; lang: Lang }) {
   );
 }
 
-function Thumb({ item, className }: { item: MenuItem; className?: string }) {
-  if (item.image) {
-    return <Image src={item.image} alt={item.name} fill unoptimized className={`object-cover ${className ?? ""}`} />;
+function Thumb({ item, className, eager=false }: { item: MenuItem; className?: string; eager?:boolean }) {
+  const [broken,setBroken]=useState("");
+  if (item.image && item.image!==broken) {
+    return <Image loading={eager?"eager":"lazy"} onError={()=>setBroken(item.image)} src={item.image} alt={item.name} fill unoptimized className={`object-cover ${className ?? ""}`} />;
   }
   return (
     <div className="art absolute inset-0">
@@ -195,12 +204,12 @@ function GridCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.45, delay: Math.min(index, 6) * 0.04 }}
-      className={`card card-q sheen group overflow-hidden text-left hover:-translate-y-1 hover:border-brand/45 hover:elev-3 ${
+      className={`group flex w-full flex-col overflow-hidden text-left ${
         item.available ? "" : "opacity-60"
       }`}
     >
-      <div className="relative aspect-4/3 overflow-hidden">
-        <Thumb item={item} className="transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-[1.07]" />
+      <div className="relative aspect-[5/4] w-full overflow-hidden">
+        <Thumb item={item} eager={index<2} className="transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-[1.07]" />
         {!item.available ? (
           <span className="absolute inset-0 grid place-items-center bg-black/55 text-sm font-semibold text-white">
             {t.soldOut}
@@ -212,9 +221,9 @@ function GridCard({
           </span>
         ) : null}
       </div>
-      <div className="p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h4 className="font-display text-lg font-semibold leading-snug tracking-tight">{pick(lang, item.name, item.nameEn)}</h4>
+      <div className="w-full p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2 wrap-anywhere">
+          <h4 className="font-display text-lg font-bold leading-snug tracking-tight">{pick(lang, item.name, item.nameEn)}</h4>
           <div className="text-right shrink-0">
             <span className="block font-semibold tabular-nums text-brand">{formatPrice(item.price, currency)}</span>
             {item.oldPrice > item.price ? (
@@ -265,7 +274,7 @@ function RowCard({
     >
       {!compact ? (
         <div className="card-q relative h-20 w-20 shrink-0 overflow-hidden rounded-[calc(var(--radius)*0.55)]">
-          <Thumb item={item} className="transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-110" />
+          <Thumb item={item} eager={index<2} className="transition duration-700 [transition-timing-function:var(--ease-out-expo)] group-hover:scale-110" />
         </div>
       ) : null}
       <div className="min-w-0 flex-1">
@@ -289,6 +298,7 @@ function RowCard({
 }
 
 function ItemDialog({
+  controls,
   item,
   currency,
   lang,
@@ -297,6 +307,7 @@ function ItemDialog({
   item: MenuItem;
   currency: string;
   lang: Lang;
+  controls?: (item:MenuItem)=>React.ReactNode;
   onClose: () => void;
 }) {
   const t = dict(lang);
@@ -346,6 +357,7 @@ function ItemDialog({
           <div className="mt-4">
             <Tags tags={item.tags} lang={lang} />
           </div>
+          {controls && item.available && <div className="mt-4">{controls(item)}</div>}
           {!item.available ? (
             <p className="mt-4 rounded-[calc(var(--radius)*0.5)] bg-red-500/12 px-4 py-2.5 text-sm font-medium text-red-400">
               {t.soldOut}

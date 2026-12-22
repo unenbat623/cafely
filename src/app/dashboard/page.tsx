@@ -137,7 +137,7 @@ export default async function DashboardHome() {
           <h3 className="font-display font-bold">Тусламж хэрэгтэй юу?</h3>
           <p className="mt-1 text-sm muted-text">Загвар сонгох, QR хэвлэх зэрэг зааврыг нүүр хуудаснаас үзээрэй.</p>
         </div>
-        <Link href="/#how" className="btn btn-ghost !py-2.5 text-sm">
+        <Link href="/business#how" className="btn btn-ghost !py-2.5 text-sm">
           Заавар үзэх <ArrowUpRight size={15} />
         </Link>
       </section>

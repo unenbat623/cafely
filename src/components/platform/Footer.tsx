@@ -5,10 +5,10 @@ const COLS = [
   {
     title: "Бүтээгдэхүүн",
     links: [
-      { href: "/#features", label: "Боломжууд" },
-      { href: "/#templates", label: "Дизайн загварууд" },
+      { href: "/business#features", label: "Боломжууд" },
+      { href: "/business#templates", label: "Дизайн загварууд" },
       { href: "/pricing", label: "Үнийн санал" },
-      { href: "/#preview", label: "Жишээ сайт" },
+      { href: "/business#preview", label: "Жишээ сайт" },
     ],
   },
   {
@@ -22,8 +22,8 @@ const COLS = [
   {
     title: "Тусламж",
     links: [
-      { href: "/#how", label: "Хэрхэн ажилладаг" },
-      { href: "/#faq", label: "Түгээмэл асуулт" },
+      { href: "/business#how", label: "Хэрхэн ажилладаг" },
+      { href: "/business#faq", label: "Түгээмэл асуулт" },
       { href: "mailto:hello@cafely.mn", label: "hello@cafely.mn" },
     ],
   },

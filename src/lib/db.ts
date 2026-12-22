@@ -166,6 +166,21 @@ const SCHEMA: string[] = [
      updated_at INTEGER NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_shops_owner ON shops(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS staff (
+    id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, UNIQUE(shop_id,name), UNIQUE(shop_id,id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS shifts (
+    id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, staff_id TEXT NOT NULL,
+    started INTEGER NOT NULL, ended INTEGER CHECK(ended >= started),
+    FOREIGN KEY(shop_id,staff_id) REFERENCES staff(shop_id,id) ON DELETE CASCADE
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS active_shift ON shifts(staff_id) WHERE ended IS NULL`,
+  `CREATE INDEX IF NOT EXISTS shift_history ON shifts(shop_id,started)`,
+  `CREATE TABLE IF NOT EXISTS map_reviews (
+    osm TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, status TEXT NOT NULL,
+    url TEXT NOT NULL, actor TEXT NOT NULL, reviewed INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS site_drafts (
      shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE, settings TEXT NOT NULL)`,
   `CREATE TRIGGER IF NOT EXISTS publish_site AFTER UPDATE OF settings ON shops
@@ -198,6 +213,16 @@ const SCHEMA: string[] = [
    )`,
   `CREATE INDEX IF NOT EXISTS idx_items_shop ON items(shop_id)`,
   `CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id)`,
+  `CREATE TABLE IF NOT EXISTS order_settings (
+    shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE, enabled INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS food_orders (
+    id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    ticket TEXT NOT NULL, destination TEXT NOT NULL, note TEXT NOT NULL, lines TEXT NOT NULL,
+    total REAL NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new',
+    created INTEGER NOT NULL, updated INTEGER NOT NULL, UNIQUE(shop_id,ticket)
+  )`,
+  `CREATE INDEX IF NOT EXISTS orders_shop_time ON food_orders(shop_id,created DESC)`,
   `CREATE TABLE IF NOT EXISTS reservations (
      id         TEXT PRIMARY KEY,
      shop_id    TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,

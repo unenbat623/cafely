@@ -1,0 +1,10 @@
+export const stages = {
+  new:"Шинэ", cooking:"Бэлтгэж байна", ready:"Бэлэн", done:"Олгосон", cancelled:"Цуцалсан"
+};
+export type Stage = keyof typeof stages;
+export const nextStage: Partial<Record<Stage,Stage>> = {new:"cooking", cooking:"ready", ready:"done"};
+/** Steps a guest sees on the ticket page, in order. */
+export const flow: Stage[] = ["new","cooking","ready","done"];
+export type Line = {id:string; name:string; qty:number; price:number};
+export type Receipt = {ticket:string; status:Stage; total:number; currency:string; destination:string; lines:Line[]};
+export type Order = Receipt & {id:string; note:string; created:number};

@@ -1,11 +1,12 @@
 "use client";
 
+import { regions } from "@/lib/regions";
 import { toast } from "sonner";
 import { ExternalLink, MapPin } from "lucide-react";
 import { saveSettings } from "@/actions/shop";
 import type { SiteSettings } from "@/lib/types";
 import { DAYS } from "@/lib/i18n";
-import { mapEmbedUrl } from "@/lib/utils";
+import { mapEmbedUrl, mapsSearchUrl } from "@/lib/utils";
 import { useDraft } from "@/lib/useDraft";
 import { useShopSlug } from "./ShopProvider";
 import { Card, Field, Grid, Input, SaveBar, Textarea, Toggle } from "./ui";
@@ -20,9 +21,10 @@ const SOCIAL_FIELDS: Array<{ key: keyof SiteSettings["social"]; label: string; p
 
 export default function ContactEditor({ site }: { site: SiteSettings }) {
   const slug = useShopSlug();
-  const { draft, update, dirty, commit } = useDraft<SiteSettings>(site);
+  const { ready, draft, update, dirty, commit } = useDraft<SiteSettings>(site);
 
   const save = async () => {
+    if (draft.contact.directoryDistrict && !draft.contact.address.trim()) { toast.error("Монгол хаягаа оруулна уу"); return; }
     const res = await saveSettings(slug, { contact: draft.contact, social: draft.social, hours: draft.hours, sections: draft.sections });
     if (res.error) {
       toast.error(res.error);
@@ -35,11 +37,21 @@ export default function ContactEditor({ site }: { site: SiteSettings }) {
   const ordered = [...draft.hours].sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7));
 
   return (
-    <div className="space-y-5">
+    <fieldset disabled={!ready} aria-busy={!ready} className="min-w-0 space-y-5">
       <header>
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Холбоо & байршил</h1>
         <p className="mt-1 text-sm muted-text">Утас, хаяг, Google Map, цагийн хуваарь, сошиал холбоос.</p>
       </header>
+
+      <Card title="Cafely · Кафены лавлах" desc="Улаанбаатар дахь дүүргээ сонгож монгол хаягаа бөглөөд хадгалж, нийтлээрэй. Нэр, хаяг, байршил, сайт болон цэс нийтэд харагдана.">
+        <Field label="Улаанбаатар хотын дүүрэг">
+          <select className="field" value={draft.contact.directoryDistrict}
+            onChange={e => update(d => { d.contact.directoryDistrict = e.target.value as typeof d.contact.directoryDistrict; })}>
+            <option value="">Лавлахад харуулахгүй</option>
+            {regions.map(region => <option key={region}>{region}</option>)}
+          </select>
+        </Field>
+      </Card>
 
       <Card title="Холбоо барих">
         <Grid cols={2}>
@@ -108,7 +120,7 @@ export default function ContactEditor({ site }: { site: SiteSettings }) {
           <iframe src={mapEmbedUrl(draft)} title="Preview" className="h-64 w-full border-0" loading="lazy" />
         </div>
         <a
-          href={`https://www.google.com/maps/search/?api=1&query=${draft.contact.lat},${draft.contact.lng}`}
+          href={mapsSearchUrl(draft)}
           target="_blank"
           rel="noreferrer noopener"
           className="mt-3 inline-flex items-center gap-2 text-sm text-brand hover:underline"
@@ -117,7 +129,10 @@ export default function ContactEditor({ site }: { site: SiteSettings }) {
         </a>
       </Card>
 
-      <Card title="Ажиллах цаг">
+      <Card title="Ажиллах цаг" desc="Шөнө дунд давбал маргаашийн хаах цагийг оруулна. Нээх, хаах цаг ижил бол 24 цаг ажиллана.">
+        <Toggle label="Цагаа нягталсан. Лавлахад нээлттэй эсэхийг харуулах"
+          checked={draft.contact.confirmedHours}
+          onChange={v=>update(d=>{d.contact.confirmedHours=v;})}/>
         <div className="space-y-2">
           {ordered.map((h) => {
             const idx = draft.hours.findIndex((x) => x.day === h.day);
@@ -190,6 +205,6 @@ export default function ContactEditor({ site }: { site: SiteSettings }) {
       </Card>
 
       <SaveBar dirty={dirty} onSave={save} />
-    </div>
+    </fieldset>
   );
 }

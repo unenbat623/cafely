@@ -237,9 +237,15 @@ export async function saveMedia(shopId: string, buffer: Buffer, ext: string, bas
 
 export async function deleteMedia(shopId: string, id: string) {
   const row = await get<{ url: unknown; pathname: unknown }>("SELECT url, pathname FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
-  if (!row) return;
+  if (!row) return false;
+  const used = await get(`SELECT 1 FROM items WHERE shop_id=? AND image=?
+    UNION ALL SELECT 1 FROM shops WHERE id=? AND instr(settings,?)>0
+    UNION ALL SELECT 1 FROM site_drafts WHERE shop_id=? AND instr(settings,?)>0 LIMIT 1`,
+    [shopId,s(row.url),shopId,s(row.url),shopId,s(row.url)]);
+  if (used) return false;
   await deleteFile(s(row.url), s(row.pathname));
   await run("DELETE FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
+  return true;
 }
 
 /** Keep previews scoped to the shop and exclude hidden categories. */

@@ -16,7 +16,7 @@ export default function ThemeEditor({ site, products }: { site: SiteSettings; pr
   const [width, setWidth] = useState(1280);
   const [sample, setSample] = useState(products.length === 0);
   const slug = useShopSlug();
-  const { draft, update, dirty, commit, setDraft } = useDraft<ThemeConfig>(site.theme);
+  const { ready, draft, update, dirty, commit, setDraft } = useDraft<ThemeConfig>(site.theme);
   const [, startTransition] = useTransition();
 
   const applyPreset = (id: string) => {
@@ -50,7 +50,7 @@ export default function ThemeEditor({ site, products }: { site: SiteSettings; pr
   };
 
   return (
-    <div className="space-y-5">
+    <fieldset disabled={!ready} aria-busy={!ready} className="min-w-0 space-y-5">
       <header>
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Загвар & өнгө</h1>
         <p className="mt-1 text-sm muted-text">Өөрийн газарт тохирсон өнгө, фонт, байрлалыг сонгоно уу.</p>
@@ -206,6 +206,6 @@ export default function ThemeEditor({ site, products }: { site: SiteSettings; pr
           </button>
         }
       />
-    </div>
+    </fieldset>
   );
 }
