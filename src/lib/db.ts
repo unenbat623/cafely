@@ -1,4 +1,5 @@
 import { validateServices } from "./security";
+import { cloudflare, type CloudflareBindings } from "./cloudflare";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -22,7 +23,7 @@ type Driver = {
   run: (sql: string, args: Args) => Promise<void>;
   /** Олон мэдэгдлийг нэг удаагийн хандалтаар (cold start-ыг хурдасгана) */
   runMany: (statements: string[]) => Promise<void>;
-  kind: "sqlite" | "turso";
+  kind: "sqlite" | "turso" | "d1";
 };
 
 declare global {
@@ -56,6 +57,20 @@ async function createTursoDriver(url: string, authToken?: string): Promise<Drive
   };
 }
 
+/** D1's schema is applied at deploy time from migrations/, not on first request. */
+function createD1Driver(db: CloudflareBindings["DB"]): Driver {
+  const query = (sql: string, args: Args) => {
+    const statement = db.prepare(sql);
+    return (args.length ? statement.bind(...args) : statement).all();
+  };
+  return {
+    kind: "d1",
+    all: async (sql, args) => (await query(sql, args)).results ?? [],
+    run: async (sql, args) => { await query(sql, args); },
+    runMany: async (statements) => { await db.batch(statements.map((sql) => db.prepare(sql))); },
+  };
+}
+
 async function createSqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import("node:sqlite");
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -86,6 +101,8 @@ async function createSqliteDriver(file: string): Promise<Driver> {
 
 async function init(): Promise<Driver> {
   validateServices(process.env);
+  const bindings = cloudflare();
+  if (bindings) return createD1Driver(bindings.DB);
   const url = process.env.TURSO_DATABASE_URL;
   const defaultFile =
     process.env.DATABASE_FILE ||
@@ -143,7 +160,7 @@ export async function count(sql: string, args: Args = []): Promise<number> {
 
 /* ------------------------------------------------------------- Бүтэц */
 
-const SCHEMA: string[] = [
+export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS users (
      id         TEXT PRIMARY KEY,
      email      TEXT NOT NULL UNIQUE,
