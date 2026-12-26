@@ -1,12 +1,14 @@
 "use client";
 
+import { useHours } from "@/lib/useHours";
+
 import { useState } from "react";
 import Image from "next/image";
 import { motion } from "motion/react";
 import { ArrowRight, Clock, ExternalLink, Mail, MapPin, Navigation, Phone, X } from "lucide-react";
 import type { MenuItem, SiteSettings } from "@/lib/types";
 import { DAYS, dict, type Lang, pick } from "@/lib/i18n";
-import { formatPrice, mapEmbedUrl, mapsDirectionsUrl, openState, telHref } from "@/lib/utils";
+import { formatPrice, mapEmbedUrl, mapsDirectionsUrl, telHref } from "@/lib/utils";
 import { glyphFor } from "@/lib/glyph";
 import { Reveal, SectionHead } from "./shared";
 
@@ -190,8 +192,8 @@ export function Gallery({ site, lang }: { site: SiteSettings; lang: Lang }) {
 
 export function HoursAndLocation({ site, lang }: { site: SiteSettings; lang: Lang }) {
   const t = dict(lang);
-  const status = openState(site.hours);
-  const today = new Date().getDay();
+  const status = useHours(site.hours);
+  const today = status.today?.day;
   const showHours = site.sections.hours;
   const showLocation = site.sections.location;
   if (!showHours && !showLocation) return null;

@@ -90,6 +90,7 @@ export function Toggle({
   return (
     <button
       type="button"
+      aria-pressed={checked}
       onClick={() => onChange(!checked)}
       className="flex w-full items-center justify-between gap-4 rounded-[calc(var(--radius)*0.55)] border border-line px-4 py-3 text-left transition hover:border-brand/50"
     >
@@ -220,6 +221,7 @@ export function ImagePicker({
   round = false,
   hint,
   searchHint,
+  onBusy,
 }: {
   value: string;
   onChange: (url: string) => void;
@@ -228,6 +230,7 @@ export function ImagePicker({
   round?: boolean;
   hint?: string;
   searchHint?: string;
+  onBusy?: (busy:boolean)=>void;
 }) {
   const slug = useShopSlug();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -239,12 +242,26 @@ export function ImagePicker({
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState("");
 
+  const lock = useRef(false);
+  const [failure,setFailure]=useState("");
+  const fail=(message:string)=>{ setFailure(message);toast.error(message); };
+  async function perform(job:()=>Promise<void>) {
+    if (lock.current) return;
+    lock.current=true;
+    onBusy?.(true);
+    setFailure("");
+    try { await job(); }
+    catch { fail("Зураг хадгалж чадсангүй. Сүлжээгээ шалгаад дахин оролдоно уу."); }
+    finally { setBusy(""); lock.current=false; onBusy?.(false); }
+  }
   const send = async (file: File) => {
+    if (!file.size || file.size>32*1024*1024) return fail("Хоосон эсвэл 32 MB-аас том файл байна.");
+    if (/svg/i.test(file.type) || /\.svg$/i.test(file.name)) return fail("SVG дэмжихгүй. JPG, PNG эсвэл WebP зураг сонгоно уу.");
     setBusy("Бэлдэж байна...");
     const prepared = await prepareImage(file);
     if (!prepared.converted && prepared.reason === "decode") {
       setBusy("");
-      toast.error(
+      fail(
         /heic|heif/i.test(file.type + file.name)
           ? "iPhone-ийн HEIC зургийг энэ хөтөч уншиж чадсангүй. Утасны Тохиргоо → Камер → Формат → «Most Compatible» болгоод дахин оролдоно уу."
           : "Энэ файлыг зураг болгож уншиж чадсангүй",
@@ -252,6 +269,7 @@ export function ImagePicker({
       return;
     }
 
+    if (prepared.file.size > 4*1024*1024) return fail("Шахсаны дараа 4 MB-аас том байна. Жижиг зураг сонгоно уу.");
     setBusy(`Байршуулж байна · ${prettyBytes(prepared.file.size)}`);
     const fd = new FormData();
     fd.set("shopSlug", slug);
@@ -267,7 +285,7 @@ export function ImagePicker({
           : "Зураг байршлаа",
       );
     } else {
-      toast.error(res.error);
+      fail(res.error);
     }
   };
 
@@ -282,14 +300,14 @@ export function ImagePicker({
       setUrlOpen(false);
       toast.success("Холбоосоос татаж хадгаллаа");
     } else {
-      toast.error(res.error);
+      fail(res.error);
     }
   };
 
   const pickFirstImage = (files: FileList | File[] | null | undefined) => {
     const list = files ? Array.from(files) : [];
     const img = list.find((f) => f.type.startsWith("image/")) ?? list[0];
-    if (img) send(img);
+    if (img) void perform(()=>send(img));
   };
 
   return (
@@ -355,9 +373,10 @@ export function ImagePicker({
         ) : null}
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      {failure && <p role="alert" className="mt-2 text-sm text-red-500">{failure}</p>}
+      <fieldset disabled={!!busy} className="mt-2 flex min-w-0 flex-wrap gap-2">
         <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-ghost !px-3 !py-2 text-xs">
-          <Upload size={14} /> Компьютерээс
+          <Upload size={14} /> Зураг сонгох
         </button>
         <button type="button" onClick={() => camRef.current?.click()} className="btn btn-ghost !px-3 !py-2 text-xs sm:hidden">
           <Camera size={14} /> Зураг авах
@@ -376,7 +395,7 @@ export function ImagePicker({
             <Trash2 size={14} /> Хасах
           </button>
         ) : null}
-      </div>
+      </fieldset>
 
       {urlOpen ? (
         <div className="mt-2 flex gap-2">
@@ -386,21 +405,21 @@ export function ImagePicker({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
-                fromUrl();
+                void perform(fromUrl);
               }
             }}
             placeholder="https://... зургийн холбоос"
             className="field text-xs"
             autoFocus
           />
-          <button type="button" onClick={fromUrl} disabled={!url.trim() || !!busy} className="btn btn-primary !px-4 !py-2 text-xs disabled:opacity-50">
+          <button type="button" onClick={()=>perform(fromUrl)} disabled={!url.trim() || !!busy} className="btn btn-primary !px-4 !py-2 text-xs disabled:opacity-50">
             Татах
           </button>
         </div>
       ) : null}
 
       <p className="mt-1.5 text-xs muted-text">
-        {hint ?? "JPG, PNG, WEBP, GIF, AVIF · 4 MB · автоматаар шахагдана"}
+        {hint ?? "JPG, PNG, WebP, GIF, AVIF · 32 MB хүртэл · шахсаны дараа 4 MB хүртэл"}
       </p>
 
       <input

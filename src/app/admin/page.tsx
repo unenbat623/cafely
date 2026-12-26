@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -36,6 +37,7 @@ export default async function Admin() {
   ]);
   return <main className="container-x space-y-6 py-12">
     <h1 className="text-2xl font-bold">Cafely · Платформын удирдлага</h1>
+    <Link className="btn btn-ghost" href="/admin/maps">Google Maps · Байршил шалгах</Link>
     <p>{summary?.users} хэрэглэгч · {summary?.shops} дэлгүүр · {Math.ceil(Number(summary?.bytes)/1024)} KB зураг</p>
     <h2 className="font-bold">Сүүлийн 200 эзэмшигч</h2>
     {owners.map(o => <details className="card p-4" key={o.id}>

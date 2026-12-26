@@ -1,3 +1,5 @@
+import { timePattern } from "./hours";
+import { regions } from "./regions";
 import { z } from "zod";
 import { DEFAULT_THEME, type ThemeConfig } from "./theme";
 
@@ -55,6 +57,8 @@ export const siteSchema = z.object({
     .max(12)
     .default([]),
   contact: z.object({
+    confirmedHours: z.boolean().default(false),
+    directoryDistrict: z.enum(["", ...regions]).default(""),
     phone: z.string().max(40).default(""),
     phone2: z.string().max(40).default(""),
     email: z.string().max(120).default(""),
@@ -75,13 +79,13 @@ export const siteSchema = z.object({
   hours: z
     .array(
       z.object({
-        day: z.coerce.number().min(0).max(6),
-        open: z.string().max(5),
-        close: z.string().max(5),
+        day: z.coerce.number().int().min(0).max(6),
+        open: z.string().regex(timePattern, "Нээх цагаа оруулна уу"),
+        close: z.string().regex(timePattern, "Хаах цагаа оруулна уу"),
         closed: z.coerce.boolean(),
       }),
     )
-    .length(7),
+    .length(7).refine(rows => new Set(rows.map(h=>h.day)).size === 7, "Долоо хоногийн өдөр давхардсан байна"),
   gallery: z.array(z.object({ url: z.string().max(400), caption: z.string().max(120).default("") })).max(200).default([]),
   sections: z.object({
     features: z.boolean().default(true),
@@ -214,6 +218,8 @@ export const DEFAULT_SITE: SiteSettings = {
     { icon: "🅿️", title: "Зогсоол", text: "Барилгын урд талд үнэгүй" },
   ],
   contact: {
+    confirmedHours: false,
+    directoryDistrict: "",
     phone: "+976 9911 2233",
     phone2: "",
     email: "hello@aroma.mn",

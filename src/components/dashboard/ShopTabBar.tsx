@@ -4,21 +4,23 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarCheck, ExternalLink, FileText, Images, LayoutDashboard, MapPin,
+  CalendarCheck, Clock, CookingPot, ExternalLink, FileText, Images, LayoutDashboard, MapPin,
   MoreHorizontal, Palette, QrCode, Settings, Store, UtensilsCrossed, X,
 } from "lucide-react";
 
 const MAIN = [
   { seg: "", label: "Тойм", Icon: LayoutDashboard },
+  { seg: "orders", label: "Хоол", Icon: CookingPot },
   { seg: "menu", label: "Цэс", Icon: UtensilsCrossed },
-  { seg: "theme", label: "Дизайн", Icon: Palette },
-  { seg: "reservations", label: "Захиалга", Icon: CalendarCheck, badge: true },
+  { seg: "reservations", label: "Ширээ", Icon: CalendarCheck, badge: true },
 ];
 
 const MORE = [
+  { seg: "theme", label: "Дизайн", Icon: Palette },
   { seg: "content", label: "Агуулга", Icon: FileText },
   { seg: "gallery", label: "Зургийн цомог", Icon: Images },
   { seg: "contact", label: "Холбоо & байршил", Icon: MapPin },
+  { seg: "attendance", label: "Цаг бүртгэл", Icon: Clock },
   { seg: "qr", label: "QR код", Icon: QrCode },
   { seg: "settings", label: "Дэлгүүрийн тохиргоо", Icon: Settings },
 ];

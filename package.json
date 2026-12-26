@@ -3,13 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "maps:check": "node --env-file-if-exists=.env.local scripts/check-maps.mjs",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "cf:build": "vite build",
+    "cf:migrate": "wrangler d1 migrations apply cafely --remote",
+    "cf:deploy": "npm run cf:build && wrangler deploy",
+    "release:smoke": "node scripts/release-smoke.mjs",
+    "cf:check": "node --import tsx scripts/cf-local-check.mjs",
+    "cf:smoke": "node --import tsx scripts/cf-worker-smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/comfortaa": "^5.3.1",
@@ -36,6 +43,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.4",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.13.3",
@@ -43,17 +51,28 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.185.4",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitejs/plugin-rsc": "^0.5.41",
     "eslint": "^9",
     "eslint-config-next": "^16.5.1",
     "jsqr": "^1.4.0",
+    "miniflare": "5.20261217.0",
     "pngjs": "^7.0.0",
+    "react-server-dom-webpack": "^19.3.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vinext": "^1.4.9",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "@vercel/cli-config": {
       "zod": "4.6.7"
+    },
+    "satori": {
+      "fflate": "0.7.5"
     }
-  }
+  },
+  "type": "module"
 }

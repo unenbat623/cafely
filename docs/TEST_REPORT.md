@@ -28,3 +28,43 @@ The browser registered two owners, edited branding, uploaded a hero, published, 
 |QR studio|[1440](screenshots/studio1440.png)|[390](screenshots/studio390.png)|
 
 Screenshots show isolated example data. They cover the first viewport and were reviewed as a contact sheet. They are not pixel regression assertions. Exhaustive controls, keyboard and screen reader review, offline behavior, installed PWA, real device scan reliability, authenticated admin UI, concurrent Turso access, remote CI and provider integrations remain unverified.
+
+## PR #3 risk hardening — 2026-12-26
+
+Local disposable checkout of PR #3 at 68568889, Node 24.24.0:
+
+| Check | Local result |
+| --- | --- |
+| npm ci | PASS |
+| npm test | 20/20 PASS |
+| npm run typecheck | PASS |
+| npm run lint | PASS |
+| npm run build | PASS |
+| npm audit --audit-level=high | 0 vulnerabilities |
+| npm run e2e | 4/4 PASS (Chromium 158, dev server, isolated SQLite) |
+
+The new checks cover immutable order replay, rejected UUIDs, stable rate scopes,
+10/50/100 concurrent SQLite order writes, tenant isolation, pending session
+recovery before and after storage, deleted-media claims, legacy SQLite snapshot
+upgrade and restore, public directory visibility, robots and sitemap.
+The initial browser launch failed because the preinstalled Chromium executable
+was missing; the full successful rerun used a temporary Chromium executable
+outside the repository, without changing project dependencies.
+
+Not yet verified: hosted Turso/Blob/HTTPS production runtime, real-device Safari
+and Android, remote concurrency, hosted backup/restore, map review accuracy, and
+new-head GitHub Actions. Follow DEPLOYMENT.md and RELEASE_CHECKLIST.md; this local
+report does not approve deployment or merge.
+
+## Cloudflare integration — 2026-12-26
+
+This integration retains the existing Cloudflare Worker/D1/R2/Images architecture
+and incorporates the QR and media hardening, with a new additive D1 migration and
+a Cloudflare CI job. Evidence is local and isolated: clean npm installation,
+20 unit/integration tests, lint, typecheck, Next build, Cloudflare build, dependency
+audit (0 vulnerabilities after pinning the affected transitive fflate dependency),
+D1 migration application/schema parity, preserved legacy row, 10 concurrent
+orders, R2 upload/deletion/stale-edit protection and Images conversion. The built
+Worker smoke uses synthetic local bindings, not the live account.
+Live D1 data migration, separate Cloudflare staging, matched backup/restore,
+real-device testing, hosted concurrency and deployment remain release gates.

@@ -3,10 +3,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Cafely — Ресторан & кофе шопын вэб сайт бүтээгч",
+    name: "Cafely — Улаанбаатарын кафены лавлах",
     short_name: "Cafely",
-    description: "Ресторан, кофе шопууд минутын дотор өөрийн вэб сайт, QR цэстэй болно.",
-    start_url: "/dashboard",
+    description: "Улаанбаатарын кафе, кофе шопын байршил, цахим цэс.",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

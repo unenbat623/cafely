@@ -11,11 +11,11 @@ import { ITEM_TAGS, TAG_LABEL } from "@/lib/types";
 import { useShopSlug } from "./ShopProvider";
 import { Field, Grid, ImagePicker, Input, Select, Textarea } from "./ui";
 
-function Submit() {
+function Submit({uploading}:{uploading:boolean}) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className="btn btn-primary disabled:opacity-60">
-      {pending ? "Хадгалж байна..." : "Хадгалах"}
+    <button type="submit" disabled={pending || uploading} className="btn btn-primary disabled:opacity-60">
+      {uploading ? "Зураг байршуулж байна…" : pending ? "Хадгалж байна..." : "Хадгалах"}
     </button>
   );
 }
@@ -31,6 +31,7 @@ export default function ItemDialog({
 }) {
   const slug = useShopSlug();
   const [state, action] = useActionState<ActionState, FormData>(saveItem, {});
+  const [uploading,setUploading]=useState(false);
   const [image, setImage] = useState(item.image);
   const [tags, setTags] = useState<string[]>(item.tags);
 
@@ -47,6 +48,7 @@ export default function ItemDialog({
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <form
         action={action}
+        onSubmit={e=>{if(uploading)e.preventDefault();}}
         role="dialog" aria-modal="true" aria-labelledby="item-dialog-heading"
         onKeyDown={event => { if (event.key === "Escape") onClose(); }}
         onClick={(e) => e.stopPropagation()}
@@ -100,7 +102,8 @@ export default function ItemDialog({
         </Grid>
 
         <ImagePicker
-          label="Зураг"
+          label="Хоол, ундааны зураг"
+          onBusy={setUploading}
           value={image}
           onChange={setImage}
           aspect="aspect-16/10"
@@ -143,7 +146,7 @@ export default function ItemDialog({
           <button type="button" onClick={onClose} className="btn btn-ghost">
             Болих
           </button>
-          <Submit />
+          <Submit uploading={uploading} />
         </div>
       </form>
     </div>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { listShopsByOwner } from "@/lib/shops";
 import { ProfileForm, PasswordForm } from "@/components/dashboard/AccountForms";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Хувийн тохиргоо" };
 
 export default async function AccountPage() {
-  const user = await requireUser();
+  const user = await currentUser();
+  if (!user) redirect("/login");
   const shops = await listShopsByOwner(user.id);
 
   return (

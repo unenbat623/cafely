@@ -14,7 +14,7 @@ import { Card, ImagePicker, Input, SaveBar } from "./ui";
 
 export default function GalleryEditor({ site, media }: { site: SiteSettings; media: MediaFile[] }) {
   const slug = useShopSlug();
-  const { draft, update, dirty, commit } = useDraft<SiteSettings>(site);
+  const { ready, draft, update, dirty, commit } = useDraft<SiteSettings>(site);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -37,16 +37,22 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
     let added = 0;
     for (const [i, file] of list.entries()) {
       setProgress(`${i + 1}/${list.length}`);
-      const prepared = await prepareImage(file);
-      const fd = new FormData();
-      fd.set("shopSlug", slug);
-      fd.set("file", prepared.file);
-      const res = await uploadImage(fd);
-      if (res.ok) {
-        update((d) => void d.gallery.push({ url: res.file.url, caption: "" }));
-        added++;
-      } else {
-        toast.error(`${file.name}: ${res.error}`);
+      try {
+        if (!file.size || file.size>32*1024*1024) throw Error();
+        const prepared = await prepareImage(file);
+        if (prepared.file.size>4*1024*1024) throw Error();
+        const fd = new FormData();
+        fd.set("shopSlug", slug);
+        fd.set("file", prepared.file);
+        const res = await uploadImage(fd);
+        if (res.ok) {
+          update((d) => void d.gallery.push({ url: res.file.url, caption: "" }));
+          added++;
+        } else {
+          toast.error(`${file.name}: ${res.error}`);
+        }
+      } catch {
+        toast.error(file.name+" зургийг байршуулж чадсангүй. Хэмжээ болон сүлжээгээ шалгана уу.");
       }
     }
     setProgress("");
@@ -62,7 +68,7 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
     });
 
   return (
-    <div className="space-y-5">
+    <fieldset disabled={!ready || busy} aria-busy={!ready || busy} className="min-w-0 space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">Зургийн цомог</h1>
@@ -171,9 +177,14 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
                 <button
                   type="button"
                   onClick={() => {
+                    if (draft.gallery.some(g=>g.url===m.url)) {
+                      toast.error("Зургийг эхлээд цомгоос хасна уу.");
+                      return;
+                    }
                     if (!confirm("Энэ зургийг бүрмөсөн устгах уу?")) return;
                     start(async () => {
-                      await removeMedia(slug, m.id);
+                      const result = await removeMedia(slug, m.id);
+                      if (!result.ok) { toast.error(result.error); return; }
                       toast.success("Устлаа");
                     });
                   }}
@@ -189,6 +200,6 @@ export default function GalleryEditor({ site, media }: { site: SiteSettings; med
       </Card>
 
       <SaveBar dirty={dirty} onSave={save} />
-    </div>
+    </fieldset>
   );
 }

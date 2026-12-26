@@ -1,12 +1,14 @@
 "use client";
 
+import { useHours } from "@/lib/useHours";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Menu, Phone, QrCode, X, Globe } from "lucide-react";
 import type { SiteSettings } from "@/lib/types";
 import { dict, type Lang, pick } from "@/lib/i18n";
-import { openState, telHref } from "@/lib/utils";
+import { telHref } from "@/lib/utils";
 
 type NavItem = { href: string; label: string };
 
@@ -26,7 +28,7 @@ export default function Header({
   const t = dict(lang);
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const status = openState(site.hours);
+  const status = useHours(site.hours);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);

@@ -1,0 +1,920 @@
+[
+  {
+    "name": "220 Cafe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.91322,
+    "lng": 106.913548,
+    "osm": "node/3886060466"
+  },
+  {
+    "name": "888 cafe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.924169,
+    "lng": 106.916084,
+    "osm": "node/3886114747"
+  },
+  {
+    "name": "Alice cafe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.922236,
+    "lng": 106.916475,
+    "osm": "node/3902580405"
+  },
+  {
+    "name": "Amita cake Studio",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.92262,
+    "lng": 106.917613,
+    "osm": "node/11683919244"
+  },
+  {
+    "name": "Batbaigal Bakery &bCoffee",
+    "alias": "",
+    "address": "",
+    "region": "Сонгинохайрхан",
+    "lat": 47.90266,
+    "lng": 106.737712,
+    "osm": "node/5170901680"
+  },
+  {
+    "name": "Bon bon bakery",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.9243,
+    "lng": 106.911082,
+    "osm": "node/3673023332"
+  },
+  {
+    "name": "cadesso кофе шоп",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.917628,
+    "lng": 106.907246,
+    "osm": "node/3896744524"
+  },
+  {
+    "name": "Cafe 4450",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.920964,
+    "lng": 106.922824,
+    "osm": "node/11635070329"
+  },
+  {
+    "name": "Cafe bene",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.922123,
+    "lng": 106.904061,
+    "osm": "node/3901264314"
+  },
+  {
+    "name": "Cafe bene",
+    "alias": "",
+    "address": "Ulaanbaatar",
+    "region": "Чингэлтэй",
+    "lat": 47.921986,
+    "lng": 106.901912,
+    "osm": "node/3908451983"
+  },
+  {
+    "name": "Cafe Bene",
+    "alias": "",
+    "address": "Улаанбаатар (Ulaanbaatar), Ард Аюушийн өргөн чөлөө",
+    "region": "Баянгол",
+    "lat": 47.923169,
+    "lng": 106.878441,
+    "osm": "node/3908455204"
+  },
+  {
+    "name": "Cafe bene",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.90519,
+    "lng": 106.94324,
+    "osm": "node/3912563081"
+  },
+  {
+    "name": "Cafe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Баянгол",
+    "lat": 47.923034,
+    "lng": 106.877954,
+    "osm": "node/3912807107"
+  },
+  {
+    "name": "Cafe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Хан-Уул",
+    "lat": 47.887233,
+    "lng": 106.915892,
+    "osm": "node/3939190268"
+  },
+  {
+    "name": "Cafe de Lolita",
+    "alias": "",
+    "address": "Ulaanbaatar",
+    "region": "Чингэлтэй",
+    "lat": 47.91871,
+    "lng": 106.905301,
+    "osm": "node/13205202283"
+  },
+  {
+    "name": "Cafe Moria",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.916066,
+    "lng": 106.907018,
+    "osm": "node/3912663766"
+  },
+  {
+    "name": "Cafe Papa",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.919279,
+    "lng": 106.941752,
+    "osm": "node/3914874627"
+  },
+  {
+    "name": "Cafe Shalom Coffee & Waffle",
+    "alias": "",
+    "address": "",
+    "region": "Баянгол",
+    "lat": 47.91111,
+    "lng": 106.87857,
+    "osm": "node/3900872157"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.926241,
+    "lng": 106.915065,
+    "osm": "node/3684916425"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "usnii gudamj",
+    "region": "Чингэлтэй",
+    "lat": 47.917157,
+    "lng": 106.906627,
+    "osm": "node/3896158895"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.926209,
+    "lng": 106.915148,
+    "osm": "node/3899269056"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "Улаанбаатар, Ард аюушийн өргөн чөлөө, 15-р хороо",
+    "region": "Баянгол",
+    "lat": 47.923493,
+    "lng": 106.888775,
+    "osm": "node/3900023793"
+  },
+  {
+    "name": "Caffe bene",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.924149,
+    "lng": 106.912759,
+    "osm": "node/3904175152"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.916907,
+    "lng": 106.911567,
+    "osm": "node/4029404089"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.916108,
+    "lng": 106.907554,
+    "osm": "node/6901704385"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "Ulaanbaatar, Students' Street",
+    "region": "Сүхбаатар",
+    "lat": 47.920733,
+    "lng": 106.927375,
+    "osm": "node/9717108390"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "Улаанбаатар, Чингисийн өргөн чөлөө",
+    "region": "Хан-Уул",
+    "lat": 47.898607,
+    "lng": 106.895999,
+    "osm": "node/9832193961"
+  },
+  {
+    "name": "Caffe bene",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.918299,
+    "lng": 106.926968,
+    "osm": "node/11682984413"
+  },
+  {
+    "name": "Caffe Bene",
+    "alias": "",
+    "address": "",
+    "region": "Хан-Уул",
+    "lat": 47.902688,
+    "lng": 106.912825,
+    "osm": "node/13920674369"
+  },
+  {
+    "name": "Caffe bene - Gallery",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.92089,
+    "lng": 106.918959,
+    "osm": "node/11665397009"
+  },
+  {
+    "name": "Caffe Ti-amo",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.913022,
+    "lng": 106.903706,
+    "osm": "node/2321958348"
+  },
+  {
+    "name": "Caffé Bene",
+    "alias": "",
+    "address": "",
+    "region": "Хан-Уул",
+    "lat": 47.898268,
+    "lng": 106.909119,
+    "osm": "node/3894635084"
+  },
+  {
+    "name": "Caffé bene",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.919742,
+    "lng": 106.913294,
+    "osm": "node/6031081588"
+  },
+  {
+    "name": "Café und Restaurant Limewood",
+    "alias": "Café und Restaurant",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.915919,
+    "lng": 106.926339,
+    "osm": "node/6598256785"
+  },
+  {
+    "name": "Cakery Bakery",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.910872,
+    "lng": 106.912391,
+    "osm": "node/3886060467"
+  },
+  {
+    "name": "Code cafe",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.919434,
+    "lng": 106.90727,
+    "osm": "node/4029430890"
+  },
+  {
+    "name": "Coffee Bean",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.918232,
+    "lng": 106.938017,
+    "osm": "node/3918628518"
+  },
+  {
+    "name": "Coffee Felows",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.913835,
+    "lng": 106.906489,
+    "osm": "node/2321962180"
+  },
+  {
+    "name": "Coffee hut",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.920952,
+    "lng": 106.927349,
+    "osm": "node/2279540997"
+  },
+  {
+    "name": "Coffee Hut",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.920941,
+    "lng": 106.92731,
+    "osm": "node/3891279085"
+  },
+  {
+    "name": "Coffee88 & Lounge",
+    "alias": "",
+    "address": "Улаанбаатар",
+    "region": "Баянгол",
+    "lat": 47.912355,
+    "lng": 106.879754,
+    "osm": "node/3900870470"
+  },
+  {
+    "name": "Cute boba",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.91606,
+    "lng": 106.906933,
+    "osm": "node/14003594144"
+  },
+  {
+    "name": "Double shot coffee & cocktail",
+    "alias": "",
+    "address": "",
+    "region": "Хан-Уул",
+    "lat": 47.904166,
+    "lng": 106.911872,
+    "osm": "node/3892383011"
+  },
+  {
+    "name": "Endless Coffee and Breakfast",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.912809,
+    "lng": 106.897197,
+    "osm": "node/2321958359"
+  },
+  {
+    "name": "G Coffee House",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.91135,
+    "lng": 106.906046,
+    "osm": "node/12824972901"
+  },
+  {
+    "name": "G-Man Coffee & Food",
+    "alias": "",
+    "address": "Улаанбаатар, Нэгдсэн Үндэсний Гудамж",
+    "region": "Сүхбаатар",
+    "lat": 47.924208,
+    "lng": 106.916325,
+    "osm": "node/3886141371"
+  },
+  {
+    "name": "Good Barista Coffee Bean",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.92264,
+    "lng": 106.926055,
+    "osm": "node/11683470391"
+  },
+  {
+    "name": "Goose Cafe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.914818,
+    "lng": 106.90893,
+    "osm": "node/3899307990"
+  },
+  {
+    "name": "kb tea house",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.916102,
+    "lng": 106.90747,
+    "osm": "node/11683084182"
+  },
+  {
+    "name": "Lake café",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.909807,
+    "lng": 106.920192,
+    "osm": "way/304529901"
+  },
+  {
+    "name": "Lavazza",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.918026,
+    "lng": 106.920641,
+    "osm": "node/3957977857"
+  },
+  {
+    "name": "MB Bistro cafe",
+    "alias": "",
+    "address": "Цахилгаан тээвэр зам, 116",
+    "region": "Сонгинохайрхан",
+    "lat": 47.921401,
+    "lng": 106.819334,
+    "osm": "node/9706522617"
+  },
+  {
+    "name": "Michele's French Bakery",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.917364,
+    "lng": 106.910184,
+    "osm": "node/1247498078"
+  },
+  {
+    "name": "Mille's Espresso",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.914381,
+    "lng": 106.917892,
+    "osm": "node/5187841894"
+  },
+  {
+    "name": "Muchik Cafe Bistro",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.912186,
+    "lng": 106.927747,
+    "osm": "node/11659135490"
+  },
+  {
+    "name": "Muse coffe shop",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.922299,
+    "lng": 106.914984,
+    "osm": "node/11633777247"
+  },
+  {
+    "name": "Nayra Coffee Shoppe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.915131,
+    "lng": 106.9088,
+    "osm": "node/14003594071"
+  },
+  {
+    "name": "NIJI Dessert",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.915611,
+    "lng": 106.906157,
+    "osm": "node/14002727470"
+  },
+  {
+    "name": "Nitro-B",
+    "alias": "Nitro-b coffee",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.915867,
+    "lng": 106.917835,
+    "osm": "node/6619064485"
+  },
+  {
+    "name": "Potala Coffee",
+    "alias": "POTALA Coffee",
+    "address": "Улаанбаатар",
+    "region": "Баянгол",
+    "lat": 47.914606,
+    "lng": 106.893822,
+    "osm": "node/12345206803"
+  },
+  {
+    "name": "Prince coffee shop",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.914585,
+    "lng": 106.907165,
+    "osm": "node/3900968065"
+  },
+  {
+    "name": "Pronto Café Bar",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.927715,
+    "lng": 106.927333,
+    "osm": "node/13088826302"
+  },
+  {
+    "name": "R. O. C. кофейня",
+    "alias": "R. O. C. Drink Bar",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.914777,
+    "lng": 106.906283,
+    "osm": "node/12484747801"
+  },
+  {
+    "name": "Rainbow frozen yogurt & cafe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.914349,
+    "lng": 106.909968,
+    "osm": "node/3899326175"
+  },
+  {
+    "name": "Rillos sandwich and coffee",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.92597,
+    "lng": 106.918144,
+    "osm": "node/11683486057"
+  },
+  {
+    "name": "Saigon coffee",
+    "alias": "",
+    "address": "Бээжингийн гудамж",
+    "region": "Сүхбаатар",
+    "lat": 47.922655,
+    "lng": 106.926224,
+    "osm": "node/5798495953"
+  },
+  {
+    "name": "Slade Restaurant & Monkey House Café",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.915567,
+    "lng": 106.896046,
+    "osm": "node/5174211812"
+  },
+  {
+    "name": "The Coffee bean & tea leaf",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.919928,
+    "lng": 106.907779,
+    "osm": "node/3669885827"
+  },
+  {
+    "name": "the Coffee bean & tea leaf кофе шоф",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.912943,
+    "lng": 106.899609,
+    "osm": "node/3896777481"
+  },
+  {
+    "name": "The Coffee House Mongolia",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.920557,
+    "lng": 106.935364,
+    "osm": "node/9083631814"
+  },
+  {
+    "name": "Tom toms coffr",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.9192,
+    "lng": 106.943675,
+    "osm": "node/6583159387"
+  },
+  {
+    "name": "Tom'n'Toms Coffee",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.903123,
+    "lng": 106.942213,
+    "osm": "node/3901120055"
+  },
+  {
+    "name": "Toms Toms Coffee",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.913921,
+    "lng": 106.921609,
+    "osm": "node/6598255586"
+  },
+  {
+    "name": "Tums cafe",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.932725,
+    "lng": 106.914938,
+    "osm": "node/11638312986"
+  },
+  {
+    "name": "Tuul cafe",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.919979,
+    "lng": 106.907855,
+    "osm": "node/2321804347"
+  },
+  {
+    "name": "Wendy bakery",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.918392,
+    "lng": 106.925546,
+    "osm": "node/3910440560"
+  },
+  {
+    "name": "Wendy bakery",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.918647,
+    "lng": 106.910297,
+    "osm": "node/4029417789"
+  },
+  {
+    "name": "WillNet Internet Cafe",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.924612,
+    "lng": 106.908177,
+    "osm": "node/2520683345"
+  },
+  {
+    "name": "Xtra ice café",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.909719,
+    "lng": 106.923867,
+    "osm": "way/236503068"
+  },
+  {
+    "name": "Аз кафе",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.923693,
+    "lng": 106.940043,
+    "osm": "node/3896594520"
+  },
+  {
+    "name": "Амстердам кафе",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.916526,
+    "lng": 106.907548,
+    "osm": "node/1396114062"
+  },
+  {
+    "name": "Бат-байгал бейкери",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.924843,
+    "lng": 106.918198,
+    "osm": "node/3912619547"
+  },
+  {
+    "name": "БОРХОШ кафе",
+    "alias": "BORKHOSH coffee & beer \"Борхош\" кафе",
+    "address": "Д. Сүхбаатарын гудамж, 6",
+    "region": "Чингэлтэй",
+    "lat": 47.924926,
+    "lng": 106.914755,
+    "osm": "node/4928823022"
+  },
+  {
+    "name": "Дим сам кафе",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.914688,
+    "lng": 106.903909,
+    "osm": "node/4902626705"
+  },
+  {
+    "name": "Жүр Үр",
+    "alias": "Jur ur",
+    "address": "Улаанбаатар, Ард Аюушийн өргөн чөлөө, 12",
+    "region": "Баянгол",
+    "lat": 47.92341,
+    "lng": 106.87551,
+    "osm": "node/3891463742"
+  },
+  {
+    "name": "Жүр үр Bakery",
+    "alias": "",
+    "address": "",
+    "region": "Баянгол",
+    "lat": 47.923362,
+    "lng": 106.875585,
+    "osm": "way/155555394"
+  },
+  {
+    "name": "Ин-Ги кафе",
+    "alias": "",
+    "address": "",
+    "region": "Сонгинохайрхан",
+    "lat": 47.910752,
+    "lng": 106.78793,
+    "osm": "way/387649585"
+  },
+  {
+    "name": "Кафе 9",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.924171,
+    "lng": 106.911886,
+    "osm": "node/3895305590"
+  },
+  {
+    "name": "Кафе Анд",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.922318,
+    "lng": 106.917446,
+    "osm": "node/3902576444"
+  },
+  {
+    "name": "Кафе Бене",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.926227,
+    "lng": 106.915076,
+    "osm": "node/3912626256"
+  },
+  {
+    "name": "Кафе село",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.92537,
+    "lng": 106.913262,
+    "osm": "node/3895295916"
+  },
+  {
+    "name": "Кино кафе",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.923899,
+    "lng": 106.920849,
+    "osm": "node/2495869639"
+  },
+  {
+    "name": "Кино Кафе",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.923718,
+    "lng": 106.920964,
+    "osm": "node/3912613353"
+  },
+  {
+    "name": "Кофе бийнь",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.922243,
+    "lng": 106.922,
+    "osm": "node/3913307364"
+  },
+  {
+    "name": "Маамуу Нааш Ир Кафе",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.925285,
+    "lng": 106.904112,
+    "osm": "node/3901084546"
+  },
+  {
+    "name": "Маршал кофе лаунж",
+    "alias": "Marshal Coffee Lounge",
+    "address": "Ulaanbaatar, Их Монгол улсын гудамж, 109",
+    "region": "Хан-Уул",
+    "lat": 47.892943,
+    "lng": 106.935926,
+    "osm": "node/7340367558"
+  },
+  {
+    "name": "Милая кафе",
+    "alias": "",
+    "address": "",
+    "region": "Чингэлтэй",
+    "lat": 47.922356,
+    "lng": 106.914008,
+    "osm": "node/3669885825"
+  },
+  {
+    "name": "Наран Кафе",
+    "alias": "Naran Cafe",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.920082,
+    "lng": 106.922981,
+    "osm": "node/2520627417"
+  },
+  {
+    "name": "Пиберри",
+    "alias": "",
+    "address": "",
+    "region": "Сүхбаатар",
+    "lat": 47.913159,
+    "lng": 106.904861,
+    "osm": "node/3886158469"
+  },
+  {
+    "name": "Суман гүн бакери",
+    "alias": "",
+    "address": "",
+    "region": "Баянзүрх",
+    "lat": 47.924195,
+    "lng": 106.984647,
+    "osm": "node/3159292404"
+  },
+  {
+    "name": "Тэба кофе шоп",
+    "alias": "Teba coffee shop",
+    "address": "Улаанбаатар (Ulaanbaatar), Энх тайваны өргөн чөлөө, 1",
+    "region": "Баянгол",
+    "lat": 47.914901,
+    "lng": 106.871653,
+    "osm": "node/14076537074"
+  },
+  {
+    "name": "Черри бейкэри",
+    "alias": "Cherry bakery",
+    "address": "",
+    "region": "Баянгол",
+    "lat": 47.902847,
+    "lng": 106.892033,
+    "osm": "node/5318100026"
+  }
+]

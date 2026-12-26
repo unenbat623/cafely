@@ -21,7 +21,7 @@ const SECTION_LABELS: Array<{ key: keyof SiteSettings["sections"]; label: string
 
 export default function ContentEditor({ site }: { site: SiteSettings }) {
   const slug = useShopSlug();
-  const { draft, update, dirty, commit } = useDraft<SiteSettings>(site);
+  const { ready, draft, update, dirty, commit } = useDraft<SiteSettings>(site);
 
   const save = async () => {
     const res = await saveSettings(slug, draft);
@@ -34,7 +34,7 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
   };
 
   return (
-    <div className="space-y-5">
+    <fieldset disabled={!ready} aria-busy={!ready} className="min-w-0 space-y-5">
       <header>
         <h1 className="font-display text-2xl font-bold sm:text-3xl">Нүүр хуудасны агуулга</h1>
         <p className="mt-1 text-sm muted-text">Текст, зураг, харагдах хэсгүүдээ энд удирдана.</p>
@@ -301,6 +301,6 @@ export default function ContentEditor({ site }: { site: SiteSettings }) {
       </Card>
 
       <SaveBar dirty={dirty} onSave={save} />
-    </div>
+    </fieldset>
   );
 }

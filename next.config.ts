@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep dynamic shop metadata in the head before rendering the QR menu.
+  htmlLimitedBots: /.*/,
   // libSQL драйверыг bundle хийхгүй, серверийн талд шууд ачаална
   serverExternalPackages: ["@libsql/client"],
 
@@ -10,7 +12,7 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-      { key: "Permissions-Policy", value: "geolocation=(), microphone=()" },
+      { key: "Permissions-Policy", value: "geolocation=(self), microphone=()" },
       { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; frame-src 'self' https://www.google.com https://maps.google.com" },
     ] }];
   },

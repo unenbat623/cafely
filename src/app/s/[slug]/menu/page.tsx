@@ -1,3 +1,4 @@
+import { accepting } from "@/lib/orders";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicShop, publicSettings } from "@/lib/shops";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const shop = await publicShop(slug);
-  return { title: { absolute: shop ? `${shop.name} — Цэс` : "Цэс" } };
+  return { title: { absolute: shop ? `${shop.name} — Цэс` : "Цэс" }, alternates:{canonical:"/s/"+slug+"/menu"} };
 }
 
 export default async function ShopMenu({
@@ -21,17 +22,20 @@ export default async function ShopMenu({
 }) {
   const { slug } = await params;
   const { table } = await searchParams;
-  const tableNo = Number(table) > 0 && Number(table) <= 999 ? String(Number(table)) : "";
+  const tableNo = typeof table === "string" && /^[1-9]\d{0,2}$/.test(table) ? table : "";
   const shop = await publicShop(slug);
   if (!shop) notFound();
 
+  const [enabled,site,categories,items] = await Promise.all([
+    accepting(shop.id),publicSettings(shop),listCategories(shop.id,true),listItems(shop.id,{publicOnly:true})
+  ]);
   return (
-    <QrMenuView
+    <QrMenuView enabled={enabled}
       slug={slug}
       table={tableNo}
-      site={await publicSettings(shop)}
-      categories={await listCategories(shop.id, true)}
-      items={await listItems(shop.id, { publicOnly: true })}
+      site={site}
+      categories={categories}
+      items={items}
     />
   );
 }
