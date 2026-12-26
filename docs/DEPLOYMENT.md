@@ -19,3 +19,50 @@ For rollback, freeze writes, snapshot current state and determine compatibility 
 
 ## Payment and recovery providers
 The [QPay Quick QR invoice guide](https://developer.qpay.mn/mn/docs/quick-qr/post-v2-invoice) describes invoice creation and server confirmation through POST /v2/payment/check. Acquire official merchant credentials, merchant ID, authorized account and provider-confirmed endpoints for the agreed product. QPAY_MERCHANT_ID alone is insufficient. Implement the authenticated adapter, validate merchant, invoice, currency, payment ID, amount and settlement, and verify callback method and retries in a provider-approved environment. The current POST handler returns 503 until wired. Billing includes no functional checkout. A provisional 30-day term in the unused settlement trigger must be confirmed before enabling it. Use a verified sender and delivery provider for password recovery and configure short-lived links against the canonical origin.
+
+## PR #3 release acceptance
+
+The cafe import is hidden from public production until an administrator saves a
+verified match in /admin/maps. A name/branch/coordinate/address check is manual;
+do not mark records verified solely because an API returned a candidate. Local
+development/CI can explicitly set DIRECTORY_SHOW_UNVERIFIED=1 for fixture tests.
+
+Order submission limits use fixed five-minute windows: 15 requests per guest
+cookie per shop, 60 per trusted Vercel IP per shop, 30 per table (200 for pickup),
+500 per shop. The guest cookie is not an authentication credential. Anonymous
+ordering remains susceptible to distributed abuse; monitor rejects, cancellation
+and turnover and tune these limits with actual restaurants before a wider rollout.
+Only exact persisted request snapshots can replay; definitively rejected IDs remain
+rejected. Keep rejection records until there is an approved retention policy.
+Do not purge unresolved client order IDs silently.
+
+Media deletion creates a durable claim before removing the object. A failed
+Blob delete leaves the claim and catalog entry for retry; stale saves are rejected
+even after successful removal. Preserve media_deletions in backups and do not
+roll back to a writer that can bypass those claims while accepting traffic.
+
+### Staging acceptance commands
+
+1. Provision an isolated Turso database, a separate Blob store and HTTPS origin
+   (never production credentials or customer data). Restore the matched snapshot.
+2. Run npm ci, npm test, npm run typecheck, npm run lint, npm run build.
+3. Boot npm run start with the legitimate staging environment. No test override
+   bypasses the existing production service guard.
+4. Run npm run release:smoke -- https://YOUR-STAGING-ORIGIN PUBLISHED_TEST_SHOP
+   (read-only checks: database health, both public routes, QR menu, sitemap,
+   robots, anonymous report export, admin and kitchen authentication).
+5. Use two disposable owners. Upload a Blob, link it to a menu item and draft,
+   verify deletion is refused; remove references and verify deletion and stale-edit
+   rejection. Verify cross-shop order status, attendance, admin and media access.
+6. On a real iPhone/Safari and Android/Chrome, scan table QR, submit, interrupt
+   the reply both before/after storage, reload, retry and verify exactly one
+   ticket. Verify live pricing, paused shop, cancellation, status transitions,
+   receipt and keyboard interactions. In staging test 10/50/100 concurrent
+   writes (distinct guest sessions) and measure completion, duplicates, latency and
+   database/service errors against the rate-limit assumptions. Do not load-test
+   production.
+7. Rehearse a frozen-write snapshot/restore with Turso and matched Blob files;
+   compare counts and hashes before accepting writes. Verify the current release
+   SHA and schema on the restored instance before switching traffic. Restore
+   monitoring/alerts separately. Obtain the operator's explicit merge and deploy
+   approval. Build and SQLite acceptance alone do not replace these gates.

@@ -110,6 +110,8 @@ test("owner, QR menu, paid-plan booking fixture and second owner", async ({ page
   await second.goto(dashboard+"/attendance");
   await expect(second).toHaveURL(/\/dashboard$/);
   await expect(second.getByText("Barista 01")).toHaveCount(0);
+  await second.goto(dashboard+"/orders");
+  await expect(second).toHaveURL(/\/dashboard$/);
   await second.goto(dashboard+"/reservations");
   await expect(second).toHaveURL(/\/dashboard$/);
   await expect(second.getByText("Guest Test")).toHaveCount(0);

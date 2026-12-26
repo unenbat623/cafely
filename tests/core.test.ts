@@ -128,6 +128,11 @@ test("menu ordering, drafts, media isolation and suspension revocation",async ()
   await shops.writeSettings(shop.id,settings);
   assert.equal(await menu.deleteMedia(shop.id,file.id),true);
   assert.equal((await menu.listMedia(shop.id)).length,0);
+  // Stale editors cannot write deleted URLs back, even across tenants.
+  await assert.rejects(run("UPDATE items SET image=? WHERE shop_id=?",[file.url,shop.id]),/Deleted media/);
+  settings.brand.logo=file.url;
+  await assert.rejects(shops.writeSettings(shop.id,settings),/Deleted media/);
+  await assert.rejects(run("UPDATE shops SET settings=? WHERE id=?",[JSON.stringify(settings),shop.id]),/Deleted media/);
   await run("INSERT INTO sessions VALUES('before',?,9999999999999,1)",[owner.id]);
   await run("INSERT INTO access_events(actor,target,action,created_at) VALUES('test',?,'suspend',1)",[owner.id]);
   assert.equal(await auth.authenticate(owner.email,"test only credential"),null);

@@ -8,6 +8,8 @@ import Finder from "./Finder";
 
 export const metadata = {
   title: "Улаанбаатарын кафены лавлах",
+  alternates: {canonical:"/"},
+  openGraph: {title:"Улаанбаатарын кафены лавлах · Cafely",description:"Улаанбаатарт кафе, кофе шоп хайж, цахим цэсийг үзээрэй.",url:"/"},
   description: "Улаанбаатарт кафе, кофе шоп хайж, байршил болон Cafely цэсийг үзээрэй.",
 };
 

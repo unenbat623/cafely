@@ -25,7 +25,8 @@ export async function directory(): Promise<Cafe[]> {
   const shops = rows.map(({schedule,...shop})=>({
     ...shop, hours:schedule ? JSON.parse(schedule) as Hours : undefined
   }));
-  const places = (await reviewedPlaces()).filter(c=>c.review?.status !== "hidden")
+  const showUnverified=process.env.NODE_ENV!=="production" && !process.env.VERCEL && process.env.DIRECTORY_SHOW_UNVERIFIED==="1";
+  const places = (await reviewedPlaces()).filter(c=>c.review?.status==="matched" || (showUnverified && c.review?.status!=="hidden"))
     .map(({review,...c})=>({...c, mapsUrl:review?.status==="matched" ? review.url : undefined}));
   return [...shops, ...places.filter(c => !shops.some(s =>
     s.name.trim().toLowerCase() === c.name.toLowerCase() &&

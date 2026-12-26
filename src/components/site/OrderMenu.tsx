@@ -8,7 +8,8 @@ import type { Category,MenuItem } from "@/lib/types";
 import { type Lang,pick } from "@/lib/i18n";
 import { formatPrice } from "@/lib/utils";
 import { orderStatus, submitOrder } from "@/actions/orders";
-import { lastOrder, rememberOrder } from "@/lib/lastOrder";
+import type { OrderRequest } from "@/lib/orderTypes";
+import { forgetOrder, lastOrder, rememberOrder } from "@/lib/lastOrder";
 import MenuList from "./MenuList";
 
 export default function OrderMenu({categories,items,currency,lang,layout,slug,table="",enabled}:{
@@ -25,21 +26,28 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
   const [demo,setDemo]=useState(false);
   const [confirmation,confirm]=useState("");
   const dialog=useRef<HTMLDialogElement>(null);
-  const request=useRef("");
+  const sending=useRef(false);
+  const [pending,setPending]=useState<{id:string;request?:OrderRequest}|null>(null);
+  const [recovering,setRecovering]=useState(Boolean(slug));
   const en=lang==="en";
   const [recent,setRecent]=useState("");
   useEffect(()=>{
-    if(!slug) return;
-    const saved=lastOrder(slug);
-    if(!saved) return;
     let active=true;
-    orderStatus(slug,saved.id).then(r=>{
-      if(!active || !r) return;
-      const href="/s/"+slug+"/menu/order/"+saved.id;
-      setRecent(href);
-      // The page reloaded before the guest saw their ticket: take them there now.
-      if(saved.pending) router.replace(href);
-    }).catch(()=>{});
+    async function recover() {
+      const saved=slug ? lastOrder(slug) : null;
+      if (!slug || !saved) { if(active)setRecovering(false); return; }
+      if(active && saved.pending) setPending(saved);
+      try {
+        const r=await orderStatus(slug,saved.id);
+        if(!active || !r) return;
+        const href="/s/"+slug+"/menu/order/"+saved.id;
+        setRecent(href);
+        if(saved.pending) router.replace(href);
+      } catch {
+        // Keep the unresolved request locked even when status lookup fails.
+      } finally { if(active)setRecovering(false); }
+    }
+    void Promise.resolve().then(recover);
     return ()=>{active=false;};
   },[slug,router]);
   const lines=items.filter(i=>cart[i.id]>0);
@@ -47,47 +55,70 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
   const count=lines.reduce((sum,i)=>sum+cart[i.id],0);
   const price=(n:number)=>formatPrice(n,currency);
   const change=(i:MenuItem,delta:number)=>{
-    if (!i.available || busy) return;
+    if (!i.available || busy || recovering || pending || confirmation) return;
     if (delta>0 && !cart[i.id] && lines.length>=30) return toast.error(en?"Maximum 30 items":"30 хүртэл төрлийн бүтээгдэхүүн сонгоно уу");
     setCart(prev=>({...prev,[i.id]:Math.min(20,Math.max(0,(prev[i.id]||0)+delta))}));
     setError("");
   };
   async function send(){
-    if(busy || !count) return;
+    if(sending.current || recovering || (!pending && !count)) return;
+    sending.current=true;
     setBusy(true);setError("");
     try {
       if(!slug){setDemo(true);setCart({});return;}
-      request.current ||= crypto.randomUUID();
-      rememberOrder(slug,request.current,true);
-      const result=await submitOrder(slug,{
-        id:request.current, destination:pickup?"pickup":destination, note,currency,
+      // An older deployed client may have saved an ID without its payload.
+      if(pending && !pending.request) {
+        const r=await orderStatus(slug,pending.id);
+        if(r){router.push("/s/"+slug+"/menu/order/"+pending.id);return;}
+        setError("Захиалгын төлөв тодорхойгүй байна. Кассаас лавлана уу.");
+        return;
+      }
+      const request:OrderRequest=pending?.request ?? {
+        id:crypto.randomUUID(), destination:pickup?"pickup":destination, note:note.trim(),currency,
         items:lines.map(i=>({id:i.id,qty:cart[i.id],price:i.price}))
-      });
+      };
+      if (!rememberOrder(slug,request.id,true,request) && !pending) {
+        setError(en?"Enable browser session storage to place orders safely.":"Захиалгыг аюулгүй илгээхийн тулд хөтчийн session storage-г зөвшөөрнө үү.");
+        return;
+      }
+      setPending({id:request.id,request});
+      const result=await submitOrder(slug,request);
       if(result.receipt){
-        const href="/s/"+slug+"/menu/order/"+request.current;
+        const href="/s/"+slug+"/menu/order/"+request.id;
         setRecent(href);
         confirm(href);
         setCart({});
-        request.current="";
         setNote("");
         router.push(href);
-      }else setError(result.error);
+      }else {
+        setError(result.error);
+        if (!result.retry && !result.conflict) {
+          forgetOrder(slug,request.id);
+          setPending(null);
+        }
+      }
     }catch{setError(en?"Check your connection and retry.":"Сүлжээгээ шалгаад дахин оролдоно уу. Ижил хүсэлтийг давхар бүртгэхгүй.");}
-    finally{setBusy(false);}
+    finally{sending.current=false;setBusy(false);}
   }
   function controls(i:MenuItem){
     if(!enabled || !i.available) return null;
+    const locked=busy || recovering || !!pending || !!confirmation;
     const qty=cart[i.id]||0;
     return <div className="flex items-center justify-end gap-3">
-      {qty>0 && <><button type="button" aria-label={i.name+" −"} onClick={()=>change(i,-1)} className="btn btn-ghost !rounded-full !p-3"><Minus size={16}/></button>
+      {qty>0 && <><button type="button" aria-label={i.name+" −"} disabled={locked} onClick={()=>change(i,-1)} className="btn btn-ghost !rounded-full !p-3"><Minus size={16}/></button>
         <strong className="tabular-nums">{qty}</strong></>}
-      <button type="button" disabled={qty>=20} aria-label={i.name+" +"} onClick={()=>change(i,1)}
+      <button type="button" disabled={locked || qty>=20} aria-label={i.name+" +"} onClick={()=>change(i,1)}
         className="btn btn-primary !rounded-full !px-4 !py-3 disabled:opacity-40"><Plus size={16}/>{!qty && (en?"Add":"Нэмэх")}</button>
     </div>;
   }
   return <>
     {recent && <a className="btn btn-ghost mb-4" href={recent}>{en?"Last order":"Сүүлийн захиалгаа харах"} ↗</a>}
     <MenuList categories={categories} items={items} currency={currency} lang={lang} layout={layout} stickyTabs controls={enabled?controls:undefined}/>
+    {pending && <div className="card mb-4 space-y-2 p-4" role="status">
+      <p>{en?"An order is awaiting confirmation. Resolve it before creating a new one.":"Өмнөх захиалга баталгаажаагүй байна. Шинэ захиалга үүсгэхээс өмнө шалгана уу."}</p>
+      <button type="button" className="btn btn-primary" disabled={busy || recovering} onClick={()=>dialog.current?.showModal()}>{en?"Resolve pending order":"Өмнөх захиалгыг шалгах"}</button>
+    </div>}
+    {!pending && error && !count && <p role="alert" className="text-red-500">{error}</p>}
     {count>0 && <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <button className="btn btn-primary mx-auto !flex w-full max-w-lg !justify-between !rounded-2xl !p-4 shadow-xl" onClick={()=>dialog.current?.showModal()}>
         <ShoppingBag size={20}/>{en?"View bag":"Сагс харах"} · {count}<b>{price(total)}</b>
@@ -98,9 +129,15 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
         <button type="button" disabled={busy} onClick={()=>dialog.current?.close()} className="btn btn-ghost !p-2" aria-label={en?"Close":"Хаах"}><X size={18}/></button></div>
       {confirmation ? <a href={confirmation} className="btn btn-primary w-full">{en?"View order":"Захиалгаа харах"}</a> : demo ?
         <p className="rounded-xl bg-emerald-400/10 p-5">{en?"Demo complete. No real order was sent.":"Туршилт амжилттай. Бодит захиалга илгээгээгүй."}</p> :
+        pending ? <div className="space-y-4">
+          <p>{en?"The original basket is locked until its result is confirmed.":"Анхны захиалгын сагсыг өөрчлөхгүйгээр дахин шалгана."}</p>
+          {pending.request && <p>{pending.request.destination==="pickup"?"Авч явах":"Ширээ "+pending.request.destination} · {formatPrice(pending.request.items.reduce((sum,i)=>sum+i.qty*i.price,0),pending.request.currency)}</p>}
+          {error && <p role="alert" className="text-red-500">{error}</p>}
+          <button type="button" className="btn btn-primary w-full" disabled={busy || recovering} onClick={()=>void send()}>{busy?"…":en?"Retry original request":"Ижил захиалгаа дахин шалгах"}</button>
+        </div> :
         !count ? <p>{en?"Your bag is empty":"Сагс хоосон байна"}</p> :
         <form onSubmit={e=>{e.preventDefault();void send();}}>
-          <fieldset disabled={busy} className="min-w-0 space-y-4">
+          <fieldset disabled={busy || recovering} className="min-w-0 space-y-4">
             {lines.map(i=><div key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {i.image && <Image src={i.image} width={52} height={52} unoptimized alt="" className="h-13 w-13 rounded-xl object-cover"/>}

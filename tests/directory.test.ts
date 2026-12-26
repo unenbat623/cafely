@@ -9,8 +9,12 @@ process.env.DATABASE_FILE = ":memory:";
 delete process.env.TURSO_DATABASE_URL;
 delete process.env.VERCEL;
 process.env.SEED_DEMO = "0";
+process.env.DIRECTORY_SHOW_UNVERIFIED = "1";
 
 test("directory lists published opt-ins only and respects suspensions", async () => {
+  delete process.env.DIRECTORY_SHOW_UNVERIFIED;
+  assert.equal((await directory()).length,0,"unverified import is hidden by default");
+  process.env.DIRECTORY_SHOW_UNVERIFIED="1";
   const initial = await directory();
   assert(initial.length > 0);
   assert(initial.every(c => regions.some(r => r === c.region) && c.lat && c.lng));
@@ -69,6 +73,11 @@ test("map review requires admin, supports hiding and restoring", async () => {
   const url="https://www.google.com/maps/place/Fixture";
   await saveReview("root",id,"matched",url);
   assert.equal((await lookup())?.mapsUrl,url);
+  delete process.env.DIRECTORY_SHOW_UNVERIFIED;
+  assert.equal((await lookup())?.mapsUrl,url);
+  assert.equal((await directory()).filter(c=>c.osm).length,1);
   await saveReview("root",id,"pending","");
+  assert.equal(await lookup(),undefined);
+  process.env.DIRECTORY_SHOW_UNVERIFIED="1";
   assert.equal((await lookup())?.mapsUrl,undefined);
 });

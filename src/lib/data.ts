@@ -238,12 +238,18 @@ export async function saveMedia(shopId: string, buffer: Buffer, ext: string, bas
 export async function deleteMedia(shopId: string, id: string) {
   const row = await get<{ url: unknown; pathname: unknown }>("SELECT url, pathname FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
   if (!row) return false;
-  const used = await get(`SELECT 1 FROM items WHERE shop_id=? AND image=?
-    UNION ALL SELECT 1 FROM shops WHERE id=? AND instr(settings,?)>0
-    UNION ALL SELECT 1 FROM site_drafts WHERE shop_id=? AND instr(settings,?)>0 LIMIT 1`,
-    [shopId,s(row.url),shopId,s(row.url),shopId,s(row.url)]);
-  if (used) return false;
-  await deleteFile(s(row.url), s(row.pathname));
+  // Claim the URL and check all persisted references in one database statement.
+  // Once claimed, database triggers reject stale writes using that URL.
+  await run(`INSERT INTO media_deletions(url,media_id,shop_id,created)
+    SELECT m.url,m.id,m.shop_id,? FROM media m WHERE m.id=? AND m.shop_id=?
+    AND NOT EXISTS(SELECT 1 FROM items WHERE image=m.url)
+    AND NOT EXISTS(SELECT 1 FROM shops s JOIN json_tree(s.settings) j ON j.value=m.url WHERE j.type='text')
+    AND NOT EXISTS(SELECT 1 FROM site_drafts d JOIN json_tree(d.settings) j ON j.value=m.url WHERE j.type='text')
+    ON CONFLICT(url) DO NOTHING`,[Date.now(),id,shopId]);
+  const claim=await get("SELECT 1 FROM media_deletions WHERE url=? AND shop_id=? AND media_id=?",[s(row.url),shopId,id]);
+  if (!claim) return false;
+  // If deletion fails the claim remains and the owner can retry safely.
+  await deleteFile(s(row.url),s(row.pathname));
   await run("DELETE FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
   return true;
 }

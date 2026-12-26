@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const shop = await publicShop(slug);
-  return { title: { absolute: shop ? `${shop.name} — Цэс` : "Цэс" } };
+  return { title: { absolute: shop ? `${shop.name} — Цэс` : "Цэс" }, alternates:{canonical:"/s/"+slug+"/menu"} };
 }
 
 export default async function ShopMenu({

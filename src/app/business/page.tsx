@@ -10,6 +10,10 @@ import PricingCards from "@/components/platform/PricingCards";
 import { CtaBand, Faq, Features, HowItWorks, Spotlight } from "@/components/platform/Sections";
 
 export const dynamic = "force-dynamic";
+export const metadata = {
+  title:"Ресторан, кофе шопын вэб сайт бүтээгч",
+  alternates:{canonical:"/business"},
+};
 
 export default async function LandingPage() {
   const user = await currentUser();

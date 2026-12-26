@@ -8,3 +8,9 @@ export const flow: Stage[] = ["new","cooking","ready","done"];
 export type Line = {id:string; name:string; qty:number; price:number};
 export type Receipt = {ticket:string; status:Stage; total:number; currency:string; destination:string; lines:Line[]};
 export type Order = Receipt & {id:string; note:string; created:number};
+
+/** Exact client request. Never reuse its ID for a different payload. */
+export type OrderRequest = {
+  id: string; destination: string; note: string; currency: string;
+  items: { id: string; qty: number; price: number }[];
+};

@@ -54,7 +54,11 @@ export async function saveSettings(slug: string, patch: DeepPartial<SiteSettings
     return { error: `${first.path.join(".")}: ${first.message}` };
   }
   if (parsed.data.gallery.length > planLimits(shop).maxGallery) return { error: "Зургийн цомгийн хязгаарт хүрсэн байна" };
-  await writeSettings(shop.id, parsed.data);
+  try { await writeSettings(shop.id, parsed.data); }
+  catch (error) {
+    if (error instanceof Error && error.message.includes("Deleted media")) return {error:"Зураг устсан байна. Өөр зураг сонгоно уу."};
+    throw error;
+  }
   refresh(slug);
   return { ok: true, message: "Хадгаллаа" };
 }

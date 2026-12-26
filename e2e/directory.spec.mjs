@@ -1,6 +1,8 @@
 import { test,expect } from "@playwright/test";
 
 test("UB search, saved cafes, shared filters and proximity", async ({page,context})=>{
+  expect(await (await page.request.get("/sitemap.xml")).text()).toContain("/business</loc>");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /dashboard");
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({latitude:47.91322, longitude:106.913548});
   await page.setViewportSize({width:320,height:800});

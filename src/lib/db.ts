@@ -222,6 +222,10 @@ const SCHEMA: string[] = [
     total REAL NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new',
     created INTEGER NOT NULL, updated INTEGER NOT NULL, UNIQUE(shop_id,ticket)
   )`,
+  `CREATE TABLE IF NOT EXISTS food_order_rejections (
+    shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(shop_id,id)
+  )`,
   `CREATE INDEX IF NOT EXISTS orders_shop_time ON food_orders(shop_id,created DESC)`,
   `CREATE TABLE IF NOT EXISTS reservations (
      id         TEXT PRIMARY KEY,
@@ -259,6 +263,20 @@ const SCHEMA: string[] = [
      created_at INTEGER NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_media_shop ON media(shop_id)`,
+  // Durable deletion claims prevent a stale editor from saving a URL after the
+  // reference check but before (or after) the object-store delete.
+  `CREATE TABLE IF NOT EXISTS media_deletions (
+    url TEXT PRIMARY KEY, media_id TEXT NOT NULL, shop_id TEXT NOT NULL, created INTEGER NOT NULL
+  )`,
+  ...["INSERT","UPDATE OF image,shop_id"].map((event,i)=>
+    `CREATE TRIGGER IF NOT EXISTS guard_deleted_item_image_${i} BEFORE ${event} ON items
+     WHEN EXISTS(SELECT 1 FROM media_deletions WHERE url=NEW.image)
+     BEGIN SELECT RAISE(ABORT,'Deleted media'); END`),
+  ...["INSERT","UPDATE OF settings"].flatMap((event,i)=>["shops","site_drafts"].map(table=>
+    `CREATE TRIGGER IF NOT EXISTS guard_deleted_${table}_image_${i} BEFORE ${event} ON ${table}
+     WHEN EXISTS(SELECT 1 FROM media_deletions d JOIN json_tree(NEW.settings) j ON j.value=d.url WHERE j.type='text')
+     BEGIN SELECT RAISE(ABORT,'Deleted media'); END`)),
+
   `CREATE TABLE IF NOT EXISTS sessions (
      token      TEXT PRIMARY KEY,
      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

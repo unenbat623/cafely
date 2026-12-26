@@ -95,6 +95,25 @@ test("mobile photo menu, demo cart, broken upload retry and live kitchen ticket"
   await expect(page.getByText(/дууссан захиалга · 2/)).toBeVisible();
   await guest.reload();
   await expect(guest.getByRole("status")).toContainText("цуцлагдсан");
+  // A request that never reached the server is still recoverable with the exact
+  // stored basket after reloading; the user cannot silently change it.
+  await guest.goto("/s/"+slug+"/menu?table=8");
+  await guest.getByRole("button",{name:"Бургер +",exact:true}).click();
+  await guest.getByText(/Сагс харах/).click();
+  await guest.route(/\/menu(\?|$)/,async route=>{
+    if(route.request().method()==="POST") return route.abort("connectionreset");
+    return route.continue();
+  });
+  await dialog.getByText("Захиалга илгээх").click();
+  await expect(dialog.getByRole("alert")).toContainText("Сүлжээгээ шалгаад");
+  await guest.unrouteAll();
+  await guest.reload();
+  await expect(guest.getByRole("button",{name:"Бургер +",exact:true})).toBeDisabled();
+  await guest.getByRole("button",{name:"Өмнөх захиалгыг шалгах"}).click();
+  await dialog.getByRole("button",{name:"Ижил захиалгаа дахин шалгах"}).click();
+  await guest.waitForURL("**/menu/order/*",{timeout:15000});
+  await expect(guest.getByRole("heading",{level:1})).toHaveText("#3");
+  await expect(guest.getByText("Ширээ 8")).toBeVisible();
   expect(errors).toEqual([]);
   await guest.close();
 });

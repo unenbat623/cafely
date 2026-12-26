@@ -8,9 +8,10 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "release:smoke": "node scripts/release-smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/comfortaa": "^5.3.1",

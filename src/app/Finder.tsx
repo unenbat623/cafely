@@ -117,10 +117,10 @@ export default function Finder({ cafes, initial }: {
     </div>
     {open && <p className="mt-3 text-sm">Зөвхөн эзэмшигч нь ажиллах цагаа баталж нийтэлсэн газрууд харагдана.</p>}
     <p className="mt-3 mb-6 text-sm muted-text">
-      <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · Газрын зургийн бүртгэлийг эзэмшигчид баталгаажуулаагүй. Очихын өмнө шалгаарай.
+      <a className="underline" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · Газрын зургийн бүртгэл өөрчлөгдөж болно. Очихын өмнө шалгаарай.
     </p>
     {!matches.length && <div className="py-12 text-center">
-      <p className="mb-4">Тохирох газар олдсонгүй.</p>
+      <p className="mb-4">{cafes.length?"Тохирох газар олдсонгүй.":"Баталгаажуулсан кафе хараахан нэмэгдээгүй байна."}</p>
       {savedOnly && !saved.size && <p>Зүрхэн дээр дарж дуртай газраа хадгалаарай.</p>}
     </div>}
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

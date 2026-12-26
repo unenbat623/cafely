@@ -86,7 +86,11 @@ export async function saveItem(_prev: ActionState, formData: FormData): Promise<
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   if (!parsed.data.categoryId) return { error: "Ангиллаа сонгоно уу" };
 
-  await upsertItem(shop.id, parsed.data);
+  try { await upsertItem(shop.id, parsed.data); }
+  catch (error) {
+    if (error instanceof Error && error.message.includes("Deleted media")) return {error:"Зураг устсан байна. Өөр зураг сонгоно уу."};
+    throw error;
+  }
   refresh(slug);
   return { ok: true, message: "Бүтээгдэхүүн хадгалагдлаа" };
 }

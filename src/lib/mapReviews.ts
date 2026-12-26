@@ -3,7 +3,7 @@ import { all, run } from "./db";
 
 type Entry = typeof snapshot[number];
 type Review = {osm:string;fingerprint:string;status:"matched"|"hidden"|"pending";url:string;reviewed:number};
-const fingerprint = (c:Entry) => JSON.stringify([c.name,c.region,c.lat,c.lng]);
+const fingerprint = (c:Entry) => JSON.stringify([c.name,c.region,c.address,c.alias,c.lat,c.lng]);
 
 export function isMapsLink(value:string) {
   try {
@@ -27,7 +27,7 @@ export async function saveReview(actor:string, osm:string, status:string, url:st
   if (!cafe || !["matched","hidden","pending"].includes(status)) throw Error("Invalid review");
   if (status==="matched" && (!isMapsLink(url) || url.length>2048)) throw Error("Invalid Google Maps link");
   await run(`INSERT INTO map_reviews(osm,fingerprint,status,url,actor,reviewed)
-    SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND role='admin')
+    SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM users WHERE id=? AND role='admin' AND id NOT IN (SELECT user_id FROM suspended))
     ON CONFLICT(osm) DO UPDATE SET fingerprint=excluded.fingerprint,status=excluded.status,
       url=excluded.url,actor=excluded.actor,reviewed=excluded.reviewed`,
     [osm,fingerprint(cafe),status,status==="matched"?url:"",actor,Date.now(),actor]);

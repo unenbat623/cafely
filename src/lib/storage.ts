@@ -44,13 +44,14 @@ export async function saveFile(shopId: string, buffer: Buffer, ext: string, base
 export async function deleteFile(url: string, pathname: string): Promise<void> {
   if (blobEnabled()) {
     const { del } = await import("@vercel/blob");
-    await del(url, { token: process.env.BLOB_READ_WRITE_TOKEN }).catch(() => {});
+    await del(url, { token: process.env.BLOB_READ_WRITE_TOKEN });
     return;
   }
   const rel = pathname.replace(/^uploads\//, "");
   validateServices(process.env);
   const file = path.join(LOCAL_ROOT, rel);
-  if (file.startsWith(LOCAL_ROOT)) fs.rmSync(file, { force: true });
+  if (!file.startsWith(LOCAL_ROOT + path.sep)) throw Error("Invalid media path");
+  fs.rmSync(file, { force: true });
 }
 
 /** Дэлгүүр устгахад бүх зургийг нь цэвэрлэнэ */

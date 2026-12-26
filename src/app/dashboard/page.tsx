@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Plus, QrCode, Settings2, Store } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { listShopsByOwner, readSettings } from "@/lib/shops";
 import { previewProducts, countItems, countNewReservations } from "@/lib/data";
 import { planById } from "@/lib/plans";
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Миний дэлгүүрүүд" };
 
 export default async function DashboardHome() {
-  const user = await requireUser();
+  const user = await currentUser();
+  if (!user) redirect("/login");
   const shops = await listShopsByOwner(user.id);
 
   const cards = await Promise.all(

@@ -52,9 +52,11 @@ export async function importImageFromUrl(slug: string, rawUrl: string): Promise<
 
 export async function removeMedia(slug: string, mediaId: string) {
   const { shop } = await requireShop(slug);
-  if (!await deleteMedia(shop.id, mediaId)) {
-    return {ok:false, error:"Зураг олдсонгүй эсвэл цэс, сайт, ноорогт ашиглагдаж байна. Зургаа сольж, нийтэлсний дараа устгана уу."};
-  }
+  try {
+    if (!await deleteMedia(shop.id, mediaId)) {
+      return {ok:false, error:"Зураг олдсонгүй эсвэл цэс, сайт, ноорогт ашиглагдаж байна. Зургаа сольж, нийтэлсний дараа устгана уу."};
+    }
+  } catch { return {ok:false,error:"Хадгалалтын үйлчилгээнд алдаа гарлаа. Зураг устгах үйлдлийг дахин оролдоно уу."}; }
   revalidatePath(`/dashboard/${slug}`, "layout");
   return { ok: true };
 }
