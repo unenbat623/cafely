@@ -55,3 +55,16 @@ Not yet verified: hosted Turso/Blob/HTTPS production runtime, real-device Safari
 and Android, remote concurrency, hosted backup/restore, map review accuracy, and
 new-head GitHub Actions. Follow DEPLOYMENT.md and RELEASE_CHECKLIST.md; this local
 report does not approve deployment or merge.
+
+## Cloudflare integration — 2026-12-26
+
+This integration retains the existing Cloudflare Worker/D1/R2/Images architecture
+and incorporates the QR and media hardening, with a new additive D1 migration and
+a Cloudflare CI job. Evidence is local and isolated: clean npm installation,
+20 unit/integration tests, lint, typecheck, Next build, Cloudflare build, dependency
+audit (0 vulnerabilities after pinning the affected transitive fflate dependency),
+D1 migration application/schema parity, preserved legacy row, 10 concurrent
+orders, R2 upload/deletion/stale-edit protection and Images conversion. The built
+Worker smoke uses synthetic local bindings, not the live account.
+Live D1 data migration, separate Cloudflare staging, matched backup/restore,
+real-device testing, hosted concurrency and deployment remain release gates.

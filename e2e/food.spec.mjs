@@ -59,7 +59,7 @@ test("mobile photo menu, demo cart, broken upload retry and live kitchen ticket"
   await page.screenshot({path:info.outputPath("kitchen.png"),fullPage:true});
   await click("Хүлээн авах");
   await click("Бэлэн болгох");
-  await expect(page.getByRole("button",{name:"Олгох"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Олгох",exact:true})).toBeVisible();
   await guest.reload();
   await expect(guest.getByRole("status").filter({hasText:"Бэлэн"})).toBeVisible();
   await guest.screenshot({path:info.outputPath("ticket-ready.png"),fullPage:true});

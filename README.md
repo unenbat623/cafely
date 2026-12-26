@@ -161,23 +161,29 @@ public/uploads/<shopId>/         # дэлгүүр тус бүрийн зураг
 - **Шошго** — `src/lib/types.ts` доторх `ITEM_TAGS`, `TAG_LABEL`.
 - **Нөөцлөгдсөн хаяг** — `src/lib/shops.ts` доторх `RESERVED_SLUGS`.
 
-## Production / Vercel-д байршуулах
+## Production / Cloudflare Workers
 
-Апп нь **хоёр горимтой** тул локал дээр юу ч тохируулахгүйгээр ажиллана, production-д
-үүлэн үйлчилгээ рүү шилжинэ:
+Cloudflare хувилбарын үндсэн runtime нь **Workers + D1 + R2 + Images**.
 
-| | Локал (хөгжүүлэлт) | Production (Vercel) |
+| | Локал (хөгжүүлэлт) | Production (Cloudflare) |
 |---|---|---|
-| Өгөгдлийн сан | `node:sqlite` → `data/app.db` | **Turso / libSQL** (`TURSO_DATABASE_URL`) |
-| Зураг | `public/uploads/` | **Vercel Blob** (`BLOB_READ_WRITE_TOKEN`) |
+| Өгөгдлийн сан | Node SQLite | D1 (`DB`) |
+| Зураг | `public/uploads/` | R2 (`MEDIA`), Images (`IMAGES`) |
+| Build | `npm run build` | `npm run cf:build` |
 
-Production-д Turso, Blob болон HTTPS SITE_URL заавал тохируулна. Байршуулахын өмнө [заавар](docs/DEPLOYMENT.md), [шалгах хуудас](docs/RELEASE_CHECKLIST.md), [туршилтын тайлан](docs/TEST_REPORT.md)-г уншина уу. Төлбөрийн холболт идэвхгүй.
+`npm run cf:check` нь D1, R2, Images-ийг тусгаарласан локал emulator дээр,
+`npm run cf:smoke` нь build хийсэн Worker-ийг локал workerd дээр шалгана.
+Эдгээр нь live өгөгдөлд хандахгүй. `cf:migrate` болон `cf:deploy` нь remote
+команд тул staging backup, шалгалт, зөвшөөрлийн дараа л ажиллуулна.
+Vercel/Turso adapter нь өмнөх hosting-той нийцүүлэх зорилгоор үлдсэн.
+[Заавар](docs/DEPLOYMENT.md), [шалгах хуудас](docs/RELEASE_CHECKLIST.md),
+[туршилтын тайлан](docs/TEST_REPORT.md)-г уншина уу. Төлбөрийн холболт идэвхгүй.
 
 ## Лавлахын мэдээлэл
 
 Эзэмшигч **Холбоо & байршил** хэсэгт Улаанбаатар дахь дүүргээ сонгож, монгол хаягаа бөглөөд хадгалж нийтэлнэ. Лавлахаас гарахдаа “Лавлахад харуулахгүй” сонголтыг нийтэлнэ. Координат нэмбэл зочны төхөөрөмж дээр шулуун зайг тооцно.
 
-[Geofabrik Mongolia](https://download.geofabrik.de/asia/mongolia.html)-аас авсан `src/lib/cafes.json` нь © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). Энэ нь нэрээр шүүсэн, бүрэн бус жагсаалт. Эзэмшигчийн мэдээлэл тусдаа SQLite/Turso санд байна. Ижил нэртэй ойролцоо цэгийг дэлгэцэнд давхар харуулахгүй.
+[Geofabrik Mongolia](https://download.geofabrik.de/asia/mongolia.html)-аас авсан `src/lib/cafes.json` нь © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). Энэ нь нэрээр шүүсэн, бүрэн бус жагсаалт. Эзэмшигчийн мэдээлэл тусдаа SQLite/D1/Turso санд байна. Ижил нэртэй ойролцоо цэгийг дэлгэцэнд давхар харуулахгүй.
 
 Шинэчлэхдээ Python орчинд `pip install osmium shapely` суулгаж, Geofabrik-аас файлыг татна. `python scripts/cafes.py mongolia-latest.osm.pbf > cafes.json` ажиллуулж, үр дүнг шалгасны дараа `src/lib/cafes.json`-г солино.
 

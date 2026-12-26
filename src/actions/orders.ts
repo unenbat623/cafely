@@ -1,6 +1,7 @@
 "use server";
 import { cookies, headers } from "next/headers";
 import { randomUUID } from "node:crypto";
+import { cloudflare } from "@/lib/cloudflare";
 import { publicShop } from "@/lib/shops";
 import { basket, matchingReceipt, OrderConflictError, placeOrder, receipt } from "@/lib/orders";
 import { allowFoodAttempt } from "@/lib/orderRate";
@@ -24,8 +25,9 @@ export async function submitOrder(slug:string, raw:unknown) {
       guest=randomUUID();
       jar.set(GUEST_COOKIE,guest,{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",path:"/",maxAge:86400});
     }
-    // Trust the platform's IP header only on Vercel, not a caller-supplied forwarded-for header.
-    const ip=process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || null : null;
+    // Only use platform-provided IP headers when that platform is active.
+    const ipHeader=cloudflare() ? "cf-connecting-ip" : process.env.VERCEL ? "x-vercel-forwarded-for" : null;
+    const ip=ipHeader ? (await headers()).get(ipHeader)?.split(",")[0]?.trim() || null : null;
     if (!await allowFoodAttempt(shop.id,input.data.destination,guest,ip)) {
       const saved=await matchingReceipt(shop.id,input.data);
       return saved ? {receipt:saved} : {error:"Түр хүлээгээд дахин оролдоно уу.",retry:true};

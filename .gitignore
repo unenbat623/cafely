@@ -51,3 +51,9 @@ qr-menu.png
 !/public/uploads/.gitkeep
 /test-results/
 /playwright-report/
+
+# cloudflare
+/dist/
+/.vinext/
+.wrangler
+.dev.vars*

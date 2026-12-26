@@ -1,3 +1,4 @@
+import { cloudflare } from "./cloudflare";
 import type { Hours } from "./types";
 import { regions } from "./regions";
 import { all } from "./db";
@@ -25,7 +26,7 @@ export async function directory(): Promise<Cafe[]> {
   const shops = rows.map(({schedule,...shop})=>({
     ...shop, hours:schedule ? JSON.parse(schedule) as Hours : undefined
   }));
-  const showUnverified=process.env.NODE_ENV!=="production" && !process.env.VERCEL && process.env.DIRECTORY_SHOW_UNVERIFIED==="1";
+  const showUnverified=process.env.NODE_ENV!=="production" && !process.env.VERCEL && !cloudflare() && process.env.DIRECTORY_SHOW_UNVERIFIED==="1";
   const places = (await reviewedPlaces()).filter(c=>c.review?.status==="matched" || (showUnverified && c.review?.status!=="hidden"))
     .map(({review,...c})=>({...c, mapsUrl:review?.status==="matched" ? review.url : undefined}));
   return [...shops, ...places.filter(c => !shops.some(s =>

@@ -1,10 +1,12 @@
 import { validateServices } from "./security";
+import { cloudflare } from "./cloudflare";
 import fs from "node:fs";
 import path from "node:path";
 import { slugify } from "./slug";
 
 /**
- * Зургийн хадгалалт — хоёр горим:
+ * Зургийн хадгалалт — гурван горим:
+ *  · Cloudflare дээр               → R2 (/uploads/... замаар үйлчилнэ)
  *  · BLOB_READ_WRITE_TOKEN байвал  → Vercel Blob (production)
  *  · үгүй бол                      → public/uploads (локал хөгжүүлэлт)
  */
@@ -24,6 +26,12 @@ export async function saveFile(shopId: string, buffer: Buffer, ext: string, base
   const file = `${safeBase(baseName)}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}${ext}`;
   const pathname = `uploads/${shopId}/${file}`;
 
+  const bindings = cloudflare();
+  if (bindings) {
+    await bindings.MEDIA.put(pathname, buffer, { httpMetadata: { contentType: contentTypeFor(ext) } });
+    return { url: `/${pathname}`, pathname, size: buffer.length };
+  }
+
   if (blobEnabled()) {
     const { put } = await import("@vercel/blob");
     const blob = await put(pathname, buffer, {
@@ -42,6 +50,9 @@ export async function saveFile(shopId: string, buffer: Buffer, ext: string, base
 }
 
 export async function deleteFile(url: string, pathname: string): Promise<void> {
+  const bindings = cloudflare();
+  if (bindings) return bindings.MEDIA.delete(pathname);
+
   if (blobEnabled()) {
     const { del } = await import("@vercel/blob");
     await del(url, { token: process.env.BLOB_READ_WRITE_TOKEN });
@@ -56,6 +67,14 @@ export async function deleteFile(url: string, pathname: string): Promise<void> {
 
 /** Дэлгүүр устгахад бүх зургийг нь цэвэрлэнэ */
 export async function deleteFolder(shopId: string, urls: string[]): Promise<void> {
+  const bindings = cloudflare();
+  if (bindings) {
+    const keys = urls.filter((url) => url.startsWith(`/uploads/${shopId}/`)).map((url) => url.slice(1));
+    // R2 deletes at most 1000 keys per call.
+    for (let i = 0; i < keys.length; i += 1000) await bindings.MEDIA.delete(keys.slice(i, i + 1000));
+    return;
+  }
+
   if (blobEnabled()) {
     if (!urls.length) return;
     const { del } = await import("@vercel/blob");
