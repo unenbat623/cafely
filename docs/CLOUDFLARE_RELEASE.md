@@ -1,8 +1,10 @@
-# Cafely manual Cloudflare release automation
+# Cafely Cloudflare release automation
 
 This workflow automates the build, migration, deploy and smoke sequence, not
-financial activation. It does not deploy on push or pull_request. The existing
-CI job still runs on commits and pull requests with no Cloudflare credentials.
+financial activation. Production never deploys on push or pull_request. After
+initial staging provisioning and explicit opt-in, successful CI on main pushes
+automatically deploys to isolated staging; pull requests never auto-deploy.
+The existing CI runs on commits and pull requests with no Cloudflare credentials.
 
 ## One-time operator setup
 
@@ -70,6 +72,16 @@ replaced each run; never register the live Wire project's endpoint on this
 staging Worker. Local tests use isolated fixtures. Live gateway settlement,
 real mobile acceptance and full disaster recovery remain separate gates.
 
+## Enable automatic staging deployments
+
+After the first manual staging release has passed, add the repository Actions
+**variable** (not secret) `CAFELY_AUTO_STAGE` with value `true` in
+[Settings → Variables](https://github.com/unenbat623/cafely/settings/variables/actions).
+Successful verification of a push to the current main SHA then triggers the
+same staging pipeline. It cannot provision resources or promote production.
+A stale SHA, pull request, fork workflow, or failed verification cannot trigger
+a release. Remove the variable or set it to `false` to pause auto-staging.
+
 ## Production promotion (first disabled Wire release only)
 
 1. Verify staged candidate output and review any unresolved CI/live issues.
@@ -112,7 +124,7 @@ for a verified recovery as described in DEPLOYMENT.md.
 The token is account-scoped and can modify the permitted resources; it must
 be held only in a protected deployment environment, never as a repository-level
 secret, and revoked or
-rotated when no longer required. The manual workflow is not a sandbox for
+rotated when no longer required. The workflow is not a sandbox for
 arbitrary untrusted commits: deploy only inspected repository revisions that
 have passed CI. The release controller is taken from main while candidate
 builds run without deployment credentials. Actual hosted Cloudflare execution

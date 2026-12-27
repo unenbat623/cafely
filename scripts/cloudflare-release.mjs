@@ -1,5 +1,5 @@
 // This controller runs from the trusted main workflow, not from the candidate artifact.
-// Actual Cloudflare mutations are invoked only by the manual, gated release workflow.
+// Actual Cloudflare mutations are invoked only by the gated release workflow.
 import assert from "node:assert/strict";
 import { createHmac, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";

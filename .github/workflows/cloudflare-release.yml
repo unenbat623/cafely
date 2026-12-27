@@ -1,6 +1,10 @@
 name: Cafely Cloudflare release
 run-name: Cafely Cloudflare release • ${{ inputs.production && 'staging + production (Wire disabled)' || 'staging only' }}
 on:
+  workflow_run:
+    workflows: ["Cafely verification"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       revision:
@@ -38,6 +42,14 @@ env:
   WRANGLER_SEND_METRICS: 'false'
 jobs:
   gate:
+    # Automatic staging is opt-in, and only follows trusted main push CI.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.CAFELY_AUTO_STAGE == 'true' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.gate.outputs.sha }}
@@ -45,7 +57,7 @@ jobs:
       - name: Validate exact revision, release scope and previous CI
         id: gate
         env:
-          REVISION: ${{ inputs.revision || github.sha }}
+          REVISION: ${{ inputs.revision || github.event.workflow_run.head_sha || github.sha }}
           PRODUCTION: ${{ inputs.production }}
           CONFIRMATION: ${{ inputs.production_confirmation }}
           BACKUP_REFERENCE: ${{ inputs.backup_reference }}
@@ -54,6 +66,9 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/main
           [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            test "$REVISION" = "$GITHUB_SHA"
+          fi
           if [[ "$PRODUCTION" == true ]]; then
             test "$REVISION" = "$GITHUB_SHA"
             test "$CONFIRMATION" = "DEPLOY CAFELY WITH WIRE DISABLED"
@@ -127,7 +142,7 @@ jobs:
           PROVISION_STAGING: ${{ inputs.provision_staging }}
         run: node scripts/cloudflare-release.mjs
   production:
-    if: ${{ inputs.production && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.production && github.ref == 'refs/heads/main' }}
     needs: [gate, build, staging]
     runs-on: ubuntu-latest
     timeout-minutes: 25
