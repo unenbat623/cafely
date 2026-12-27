@@ -79,7 +79,7 @@ export function makeConfig(source, target, databaseId, revision) {
 }
 
 const token = () => {
-  assert(process.env.CLOUDFLARE_API_TOKEN, "Missing CLOUDFLARE_API_TOKEN repository secret");
+  assert(process.env.CLOUDFLARE_API_TOKEN, "Missing protected environment deployment secret");
   return process.env.CLOUDFLARE_API_TOKEN;
 };
 

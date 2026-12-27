@@ -104,6 +104,7 @@ jobs:
     needs: [gate, build]
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    environment: staging
     steps:
       - uses: actions/checkout@v4
         with:
@@ -120,7 +121,7 @@ jobs:
           path: release
       - name: Migrate, deploy and smoke isolated staging
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_TOKEN }}
           RELEASE_TARGET: staging
           RELEASE_SHA: ${{ needs.gate.outputs.sha }}
           PROVISION_STAGING: ${{ inputs.provision_staging }}
@@ -147,7 +148,7 @@ jobs:
           path: release
       - name: Migrate and deploy exact main build with Wire flags off
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_TOKEN }}
           RELEASE_TARGET: production
           RELEASE_SHA: ${{ needs.gate.outputs.sha }}
           STAGING_PASSED: "true"

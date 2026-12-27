@@ -19,16 +19,25 @@ CI job still runs on commits and pull requests with no Cloudflare credentials.
    permissions, narrow the token further to the relevant resources after
    provisioning. Do not upgrade a plan or authorize paid resources to use
    this workflow; check current limits before consenting to staging creation.
-2. In the private GitHub repository's
-   [Actions secrets](https://github.com/unenbat623/cafely/settings/secrets/actions),
-   create `CLOUDFLARE_API_TOKEN` with that token. **Do not** send the
-   token in chat, email, a commit, or a screenshot. GitHub stores it encrypted;
-   the workflow passes it only to the deploy step, not the build or tests.
-3. If supported, configure the GitHub `production` environment with required
-   reviewer approval and a main-branch deployment policy. Restrict who can
-   write to main and who can modify release workflows. Disable any independent
-   Cloudflare Git automatic production deployment before merging application
-   changes that require D1 migrations; otherwise it could deploy before migration.
+2. This GitHub repository is currently public. In
+   [Settings → Environments](https://github.com/unenbat623/cafely/settings/environments),
+   explicitly create the `staging` environment. Under Deployment branches
+   and tags, select only the branch `main` (not tags). Under Environment
+   secrets, add `CLOUDFLARE_STAGING_TOKEN`. Do not create a repository-level
+   token secret. If a previous repository-level `CLOUDFLARE_API_TOKEN` was
+   added, remove it; rotate any credential that was exposed. **Do not** send
+   tokens in chat, email, a commit, or a screenshot. The deploy step alone
+   receives its environment token, not the candidate build or tests.
+3. Before any production promotion, separately create the `production`
+   environment, restrict it to the `main` branch (not tags), configure
+   reviewer approval if supported, and add a dedicated
+   `CLOUDFLARE_PRODUCTION_TOKEN` as an environment secret. Prefer separate
+   resource-scoped tokens when supported; account-scoped tokens do not
+   themselves guarantee staging isolation. Restrict main writes and review
+   changes to release workflows. Prevent bypass of environment protections
+   when feasible. Disable any independent Cloudflare Git automatic production
+   deployment before merging application changes that require D1 migrations;
+   otherwise it could deploy before migration.
 4. Existing Cloudflare production Worker secrets (including WIRE_API_KEY and
    WIRE_WEBHOOK_SECRET) remain in Cloudflare. Never put those live Wire
    credentials in the GitHub staging workflow. Do not change CREDENTIAL_KEY.
@@ -101,7 +110,8 @@ for a verified recovery as described in DEPLOYMENT.md.
 ## Limits
 
 The token is account-scoped and can modify the permitted resources; it must
-be held only in a restricted private repository/environment and revoked or
+be held only in a protected deployment environment, never as a repository-level
+secret, and revoked or
 rotated when no longer required. The manual workflow is not a sandbox for
 arbitrary untrusted commits: deploy only inspected repository revisions that
 have passed CI. The release controller is taken from main while candidate
