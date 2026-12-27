@@ -13,6 +13,7 @@
   "d1_databases": [{ "binding": "DB", "database_name": "cafely", "database_id": "a226af09-cf07-49fa-aa8d-d8ccc50a3bac", "migrations_dir": "migrations" }],
   // Used only once MAIL_FROM is set to an address on an onboarded Email Service domain.
   "send_email": [{ "name": "EMAIL" }],
-  "vars": { "SITE_URL": "https://cafely.batbaatarunenbat20.workers.dev", "SEED_DEMO": "0" },
+  // GOOGLE_PHOTOS_MONTHLY is 0 because this Google project returns no photos for any place, even famous ones. Set 900 once it does.
+  "vars": { "SITE_URL": "https://cafely.batbaatarunenbat20.workers.dev", "SEED_DEMO": "0", "GOOGLE_PHOTOS_MONTHLY": "0" },
   "observability": { "enabled": true }
 }

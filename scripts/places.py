@@ -73,7 +73,7 @@ FOOD = re.compile(r"coff|café|cafe|caff|коф|кафе|\bkafe|bakery|bake|бе
     r"ice ?cream|зайрмаг|gelato|juice|brunch|canteen|цайны|eatery|tavern|buffet|shabu|kimchi|gimbap|кимбаб|sandwich|сэндвич|subway|kfc|tom n toms|caffe bene|зууш", re.I)
 JUNK = re.compile(r"event|hall\b|estate|propert|online|онлайн|karaoke|караок|strip|night ?club|ххк|гурил|e-?sports|gaming|pc ?bang|internet|интернет|wellness|хүргэлт|delivery|hotel|зочид|"
     r"travel|tour|аялал|жуулч|камп|camp\b|resort|ресорт|амралт|сувилал|school|сургууль|academy|сургалт|center for|хивс|clean|цэвэрлэ|supply|equipment|тоног|wholesale|бөөн|market|маркет|"
-    r"фитнес|fitness|salon|салон|beauty|studio(?!.*(?:coff|cake))|mongolia llc|түрээс|зарна|catering|кейтеринг|захиалг|hairtai|company|kindergarten|coworking|хувцас|менежмент|management|компани|group|холбоо|association|билли|billiard|vape|hookah|"
+    r"фитнес|fitness|salon|салон|beauty|studio(?!.*(?:coff|cake))|mongolia llc|түрээс|зарна|catering|кейтеринг|захиалг|hairtai|company|kindergarten|coworking|cargo|карго|хувцас|менежмент|management|компани|group|холбоо|association|билли|billiard|vape|hookah|"
     r"apartment|хотхон|car ?wash|угаалг|ger complex|эмнэлэг|hospital|церковь|vodka|архи|\btest\b|\d{8}", re.I)
 NAMELESS = {"кафе", "cafe", "coffee", "coffee shop", "coffeeshop", "кофе шоп", "коффэ шоп", "internet cafe", "restaurant", "ресторан", "зоогийн газар", "хоолны газар",
     "хоол", "гуанз", "цайны газар", "цайны газар гуанз", "bakery", "fast food", "түргэн хоол", "pizza", "талх", "karaoke", "canteen", "kitchen", "food court", "фүүд корт", "бууз", "bar", "pub", "цай", "зоог", "рестораны", "lounge", "tea house", "buffet"}
@@ -203,10 +203,14 @@ def same(a, b):
     if d < 1500 and set(a["phone"]) & set(b["phone"]) and any(p[:5] == q[:5] for p in x for q in y): return True
     return d < 80 and any(len(min(p, q, key=len)) >= 5 and (p.startswith(q) or q.startswith(p)) for p in x for q in y)
 
+# One Facebook page with one address is one place, however far apart its pins are.
+def page_key(c): return (c["facebook"], c["address"]) if c["facebook"] and c["address"] else None
+pages = {}
+extra.sort(key=lambda c: c["approx"])  # exact pins first, so approximate copies fold into them
 merged = []; grid = collections.defaultdict(list); dupes = 0
 for c in places + extra:
     cell = (int(c["lat"] / .005), int(c["lng"] / .007))
-    twin = next((m for i in (-1, 0, 1) for j in (-1, 0, 1) for m in grid[cell[0] + i, cell[1] + j] if same(m, c)), None)
+    twin = next((m for i in (-1, 0, 1) for j in (-1, 0, 1) for m in grid[cell[0] + i, cell[1] + j] if same(m, c)), None) or pages.get(page_key(c))
     if twin:
         dupes += 1
         twin["facebook"] = c["facebook"] or twin["facebook"]  # the Overture page id is checked monthly; OSM links go stale
@@ -214,7 +218,8 @@ for c in places + extra:
         for k in ("phone", "cuisine", "features"): twin[k] = list(dict.fromkeys(twin[k] + c[k]))[:6]
         if c["name"] != twin["name"] and c["name"] not in twin["alias"]: twin["alias"] = (twin["alias"] + " " + c["name"]).strip()[:120]
     else:
-        merged.append(c); grid[cell].append(c)
+        merged.append(c); grid[cell].append(c); twin = c
+    if page_key(c): pages.setdefault(page_key(c), twin)
 
 # ---------------------------------------------------------------- branches
 keys = collections.Counter(core(c["name"]) for c in merged)
