@@ -68,7 +68,11 @@ export async function saveItem(_prev: ActionState, formData: FormData): Promise<
     }
   }
 
+  let options: unknown;
+  try { options = JSON.parse(String(formData.get("options") || "[]")); }
+  catch { return { error: "Сонголтын мэдээлэл буруу байна" }; }
   const parsed = itemSchema.safeParse({
+    options,
     id: id || newId("i-"),
     categoryId,
     name: formData.get("name"),

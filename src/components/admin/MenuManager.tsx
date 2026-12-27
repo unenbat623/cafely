@@ -56,6 +56,7 @@ export default function MenuManager({
     price: 0,
     oldPrice: 0,
     image: "",
+    options: [],
     tags: [],
     featured: false,
     available: true,

@@ -127,7 +127,7 @@ export default function ShopSettingsPanel({
           })}
         </div>
         <p className="mt-3 text-xs muted-text">
-          Төлбөрийн үйлчилгээ идэвхжих хүртэл багц солих боломжгүй.
+          Багцаа <a className="text-brand hover:underline" href={`/dashboard/${slug}/payments`}>Төлбөр & багц</a> хэсгээс авч, сунгана.
         </p>
       </Card>
 

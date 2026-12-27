@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { currentUser } from "@/lib/auth";
 import { all, get, run } from "@/lib/db";
+import { issueReset } from "@/lib/recovery";
+import ResetLink from "./ResetLink";
 
 export const dynamic = "force-dynamic";
 async function administrator() {
@@ -22,6 +24,18 @@ async function changeAccess(form: FormData) {
     AND EXISTS (SELECT 1 FROM users WHERE id=? AND role='admin')`,
     [actor.id,action,Date.now(),target,actor.id]);
   revalidatePath("/admin");
+}
+
+/** For owners who cannot receive email: support checks who they are, then hands over this link. */
+async function resetLink(target: string) {
+  "use server";
+  const actor = await administrator();
+  const owner = await get<{id:string}>("SELECT id FROM users WHERE id=? AND role='owner'",[z.string().min(1).max(64).parse(target)]);
+  if (!owner) return "";
+  let link = "";
+  await issueReset(owner.id, async token => { link = `${process.env.SITE_URL ?? ""}/reset#${token}`; }, 3_600_000);
+  console.log(JSON.stringify({ level: "info", event: "admin_reset_link", actor: actor.id, target: owner.id }));
+  return link;
 }
 
 export default async function Admin() {
@@ -49,6 +63,7 @@ export default async function Admin() {
           {o.blocked ? "Эрх сэргээх" : "Нэвтрэх эрх болон сайтуудыг түр хаах"}
         </button>
       </form>
+      <ResetLink issue={resetLink.bind(null,o.id)}/>
     </details>)}
     <h2 className="font-bold">Эрхийн өөрчлөлт · сүүлийн 50</h2>
     {events.map(e => <p className="break-all text-sm" key={e.id}>{new Date(e.created_at).toISOString()} · {e.actor} → {e.target} · {e.action}</p>)}

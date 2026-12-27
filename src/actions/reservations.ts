@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { notifyShop } from "@/lib/push";
 import { all } from "@/lib/db";
 import { slotsFor } from "@/lib/booking";
 import { allowAttempt } from "@/lib/auth";
@@ -41,6 +43,7 @@ export async function createReservation(_prev: ActionState, formData: FormData):
   if (!(await allowAttempt("reservation", shop.id + input.phone))) return { error: "Дараа дахин оролдоно уу" };
   if (!(await addReservation(shop.id, input))) return { error: "Давхардсан эсвэл суудал хүрэлцэхгүй байна" };
   revalidatePath(`/dashboard/${slug}/reservations`);
+  after(() => notifyShop(shop.id));
   return { ok: true, message: "Захиалга илгээгдлээ. Бид тантай удахгүй холбогдоно." };
 }
 

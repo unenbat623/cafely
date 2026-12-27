@@ -73,3 +73,28 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+/** Push ирэхэд мэдээлэл агуулахгүй тул хүлээгдэж буй захиалгыг серверээс асууна. */
+self.addEventListener("push", (event) => {
+  event.waitUntil(
+    fetch("/api/push/pending", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .catch(() => ({ body: "Шинэ захиалга ирлээ", url: "/dashboard" }))
+      .then((data) =>
+        self.registration.showNotification("Cafely", {
+          body: data.body, icon: "/icon.svg", tag: "cafely-order", renotify: true, requireInteraction: true, data: { url: data.url },
+        }),
+      ),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/dashboard", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => w.url.split("?")[0] === url);
+      return open ? open.focus() : self.clients.openWindow(url);
+    }),
+  );
+});

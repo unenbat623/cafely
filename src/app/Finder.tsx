@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Heart, Navigation, MapPin, Search, Share2 } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
@@ -126,7 +127,8 @@ export default function Finder({ cafes, initial }: {
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {matches.slice(0,limit).map(({c,id,km,status})=>{
         const point = c.lat && c.lng ? c.lat+","+c.lng : "";
-        return <article key={id} className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-6 transition hover:border-brand">
+        return <article key={id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface p-6 transition hover:border-brand">
+          {c.image && <div className="relative -mx-6 -mt-6 mb-4 aspect-16/9"><Image src={c.image} alt="" fill unoptimized className="object-cover"/></div>}
           <div className="flex items-center gap-2 text-sm font-semibold text-brand">
             <MapPin size={16}/>{c.region}{Number.isFinite(km) && " · "+km.toFixed(1)+" км"}
             <button className="ml-auto grid h-10 w-10 place-items-center rounded-full border border-line"
@@ -137,7 +139,7 @@ export default function Finder({ cafes, initial }: {
           <h3 className="mt-4 text-xl font-bold wrap-anywhere">{c.slug ? <Link href={"/s/"+c.slug}>{c.name}</Link> : c.name}</h3>
           {status && <p className={status.open?"text-sm text-brand":"text-sm muted-text"}>{status.label}</p>}
           {c.mapsUrl && <span className="text-sm text-brand">Админ Google Maps-тай тулгасан</span>}
-          <p className="mt-2 mb-6 text-sm wrap-anywhere muted-text">{c.address || point}</p>
+          <p className="mt-2 mb-6 text-sm wrap-anywhere muted-text">{c.address || "Хаяг бүртгэгдээгүй. Газрын зургаас харна уу."}</p>
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
             {c.slug ? <Link className="text-brand" href={"/s/"+c.slug+(c.hasMenu ? "/menu" : "")}>{c.hasMenu ? "Цэс үзэх" : "Сайт үзэх"}</Link> :
               <a className="muted-text" href={"https://www.openstreetmap.org/"+c.osm}>OpenStreetMap</a>}

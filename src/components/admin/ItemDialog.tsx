@@ -9,6 +9,7 @@ import type { ActionState } from "@/actions/auth";
 import type { Category, MenuItem } from "@/lib/types";
 import { ITEM_TAGS, TAG_LABEL } from "@/lib/types";
 import { useShopSlug } from "./ShopProvider";
+import OptionsEditor from "./OptionsEditor";
 import { Field, Grid, ImagePicker, Input, Select, Textarea } from "./ui";
 
 function Submit({uploading}:{uploading:boolean}) {
@@ -100,6 +101,8 @@ export default function ItemDialog({
             <Textarea name="descriptionEn" rows={3} defaultValue={item.descriptionEn} />
           </Field>
         </Grid>
+
+        <OptionsEditor initial={item.options} />
 
         <ImagePicker
           label="Хоол, ундааны зураг"

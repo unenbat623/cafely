@@ -82,3 +82,30 @@ test("rate limits are stable across order IDs, shop and destination scopes",asyn
   for(let i=0;i<60;i++) assert(await allowFoodAttempt("rate3",String(i+1),"guest"+i,"one-ip",now));
   assert.equal(await allowFoodAttempt("rate3","999","new-guest","one-ip",now),false);
 });
+
+import {upsertItem,getItem} from "../src/lib/data";
+import {itemSchema} from "../src/lib/types";
+test("options are priced by the server and required choices are enforced",async()=>{
+  await run("INSERT INTO users(id,email,salt,hash,created_at) VALUES('opt','opt','','',1)");
+  const {id}=await createShop({name:"Option Test",ownerId:"opt",withSampleMenu:false});
+  await run("INSERT INTO categories(id,shop_id,name) VALUES('optcat',?,'Coffee')",[id]);
+  await setAccepting(id,true);
+  const latte=itemSchema.parse({id:"latte",categoryId:"optcat",name:"Латте",nameEn:"Latte",price:8000,options:[
+    {id:"size",name:"Хэмжээ",type:"one",choices:[{id:"s",name:"Жижиг"},{id:"l",name:"Том",nameEn:"Large",price:2000}]},
+    {id:"add",name:"Нэмэлт",type:"many",choices:[{id:"shot",name:"Шот",price:1500}]}]});
+  await upsertItem(id,latte);
+  assert.equal((await getItem(id,"latte"))?.options[0].choices[1].price,2000);
+  const order=(items:object[])=>placeOrder(id,{id:crypto.randomUUID(),items,currency:"₮",note:"",destination:"1"});
+  const line={id:"latte",qty:1};
+  assert.equal(await order([{...line,price:8000}]),undefined,"size is required");
+  assert.equal(await order([{...line,price:8000,options:["s","l"]}]),undefined);
+  assert.equal(await order([{...line,price:8000,options:["s","fake"]}]),undefined);
+  assert.equal(await order([{...line,price:8000,options:["l"]}]),undefined,"client cannot skip the surcharge");
+  const saved=await order([{...line,price:11500,options:["l","shot"]},{...line,qty:2,price:8000,options:["s"]}]);
+  assert.equal(saved?.total,27500);
+  assert.deepEqual(saved?.lines[0],{id:"latte",name:"Латте",price:11500,qty:1,nameEn:"Latte",options:["l","shot"],detail:"Том, Шот",detailEn:"Large, Шот"});
+  await assert.rejects(order([{...line,price:11500,options:["l","shot"]},{...line,price:11500,options:["shot","l"]}]));
+  await upsertItem(id,{...latte,options:[]});
+  assert.equal(await order([{...line,price:8000,options:["s"]}]),undefined);
+  assert.equal((await order([{...line,price:8000}]))?.total,8000);
+});

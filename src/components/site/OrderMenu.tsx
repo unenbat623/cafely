@@ -10,14 +10,16 @@ import { formatPrice } from "@/lib/utils";
 import { orderStatus, submitOrder } from "@/actions/orders";
 import type { OrderRequest } from "@/lib/orderTypes";
 import { forgetOrder, lastOrder, rememberOrder } from "@/lib/lastOrder";
+import { lineKey, selectOptions } from "@/lib/options";
 import MenuList from "./MenuList";
+import OptionPicker from "./OptionPicker";
 
 export default function OrderMenu({categories,items,currency,lang,layout,slug,table="",enabled}:{
   categories:Category[];items:MenuItem[];currency:string;lang:Lang;layout:"list"|"grid";
   slug?:string;table?:string;enabled:boolean;
 }) {
   const router=useRouter();
-  const [cart,setCart]=useState<Record<string,number>>({});
+  const [cart,setCart]=useState<Record<string,{id:string;options:string[];qty:number}>>({});
   const [destination,setDestination]=useState(table);
   const [pickup,setPickup]=useState(!table);
   const [note,setNote]=useState("");
@@ -50,14 +52,20 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
     void Promise.resolve().then(recover);
     return ()=>{active=false;};
   },[slug,router]);
-  const lines=items.filter(i=>cart[i.id]>0);
-  const total=lines.reduce((sum,i)=>sum+cart[i.id]*i.price,0);
-  const count=lines.reduce((sum,i)=>sum+cart[i.id],0);
+  const [choosing,choose]=useState<MenuItem|null>(null);
+  const lines=Object.entries(cart).flatMap(([key,entry])=>{
+    const item=items.find(i=>i.id===entry.id);
+    const picked=item && selectOptions(item.options,entry.options);
+    return item && picked && entry.qty>0 ? [{key,item,...entry,price:item.price+picked.extra,detail:en?picked.detailEn:picked.detail}] : [];
+  });
+  const total=lines.reduce((sum,l)=>sum+l.qty*l.price,0);
+  const count=lines.reduce((sum,l)=>sum+l.qty,0);
   const price=(n:number)=>formatPrice(n,currency);
-  const change=(i:MenuItem,delta:number)=>{
+  const change=(i:MenuItem,delta:number,options:string[]=[])=>{
+    const key=lineKey(i.id,options);
     if (!i.available || busy || recovering || pending || confirmation) return;
-    if (delta>0 && !cart[i.id] && lines.length>=30) return toast.error(en?"Maximum 30 items":"30 хүртэл төрлийн бүтээгдэхүүн сонгоно уу");
-    setCart(prev=>({...prev,[i.id]:Math.min(20,Math.max(0,(prev[i.id]||0)+delta))}));
+    if (delta>0 && !cart[key]?.qty && lines.length>=30) return toast.error(en?"Maximum 30 items":"30 хүртэл төрлийн бүтээгдэхүүн сонгоно уу");
+    setCart(prev=>({...prev,[key]:{id:i.id,options,qty:Math.min(20,Math.max(0,(prev[key]?.qty||0)+delta))}}));
     setError("");
   };
   async function send(){
@@ -75,7 +83,7 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
       }
       const request:OrderRequest=pending?.request ?? {
         id:crypto.randomUUID(), destination:pickup?"pickup":destination, note:note.trim(),currency,
-        items:lines.map(i=>({id:i.id,qty:cart[i.id],price:i.price}))
+        items:lines.map(l=>({id:l.id,qty:l.qty,price:l.price,...(l.options.length?{options:l.options}:{})}))
       };
       if (!rememberOrder(slug,request.id,true,request) && !pending) {
         setError(en?"Enable browser session storage to place orders safely.":"Захиалгыг аюулгүй илгээхийн тулд хөтчийн session storage-г зөвшөөрнө үү.");
@@ -100,14 +108,23 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
     }catch{setError(en?"Check your connection and retry.":"Сүлжээгээ шалгаад дахин оролдоно уу. Ижил хүсэлтийг давхар бүртгэхгүй.");}
     finally{sending.current=false;setBusy(false);}
   }
+  const locked=busy || recovering || !!pending || !!confirmation;
   function controls(i:MenuItem){
     if(!enabled || !i.available) return null;
-    const locked=busy || recovering || !!pending || !!confirmation;
-    const qty=cart[i.id]||0;
+    if(!i.options.length) return stepper(i,[]);
+    const qty=lines.reduce((sum,l)=>l.id===i.id?sum+l.qty:sum,0);
     return <div className="flex items-center justify-end gap-3">
-      {qty>0 && <><button type="button" aria-label={i.name+" −"} disabled={locked} onClick={()=>change(i,-1)} className="btn btn-ghost !rounded-full !p-3"><Minus size={16}/></button>
+      {qty>0 && <strong className="tabular-nums">{qty}</strong>}
+      <button type="button" disabled={locked} aria-label={i.name+" +"} onClick={()=>choose(i)}
+        className="btn btn-primary !rounded-full !px-4 !py-3 disabled:opacity-40"><Plus size={16}/>{en?"Choose":"Сонгох"}</button>
+    </div>;
+  }
+  function stepper(i:MenuItem,options:string[]){
+    const qty=cart[lineKey(i.id,options)]?.qty||0;
+    return <div className="flex items-center justify-end gap-3">
+      {qty>0 && <><button type="button" aria-label={i.name+" −"} disabled={locked} onClick={()=>change(i,-1,options)} className="btn btn-ghost !rounded-full !p-3"><Minus size={16}/></button>
         <strong className="tabular-nums">{qty}</strong></>}
-      <button type="button" disabled={locked || qty>=20} aria-label={i.name+" +"} onClick={()=>change(i,1)}
+      <button type="button" disabled={locked || qty>=20} aria-label={i.name+" +"} onClick={()=>change(i,1,options)}
         className="btn btn-primary !rounded-full !px-4 !py-3 disabled:opacity-40"><Plus size={16}/>{!qty && (en?"Add":"Нэмэх")}</button>
     </div>;
   }
@@ -123,6 +140,8 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
       <button className="btn btn-primary mx-auto !flex w-full max-w-lg !justify-between !rounded-2xl !p-4 shadow-xl" onClick={()=>dialog.current?.showModal()}>
         <ShoppingBag size={20}/>{en?"View bag":"Сагс харах"} · {count}<b>{price(total)}</b>
       </button></div>}
+    {choosing && <OptionPicker item={choosing} currency={currency} lang={lang} onClose={()=>choose(null)}
+      onAdd={options=>{change(choosing,1,options);choose(null);}}/>}
     <dialog ref={dialog} aria-label={en?"Bag":"Сагс"} onCancel={e=>{if(busy)e.preventDefault();}} onClose={()=>{setDemo(false);confirm("");}}
       className="m-auto max-h-[90svh] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto rounded-3xl bg-surface p-5 text-content shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm">
       <div className="mb-5 flex items-center justify-between"><h2 className="font-display text-2xl font-bold">{en?"Your order":"Таны захиалга"}</h2>
@@ -138,11 +157,11 @@ export default function OrderMenu({categories,items,currency,lang,layout,slug,ta
         !count ? <p>{en?"Your bag is empty":"Сагс хоосон байна"}</p> :
         <form onSubmit={e=>{e.preventDefault();void send();}}>
           <fieldset disabled={busy || recovering} className="min-w-0 space-y-4">
-            {lines.map(i=><div key={i.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+            {lines.map(({item:i,...l})=><div key={l.key} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
               <div className="flex min-w-0 flex-1 items-center gap-3">
                 {i.image && <Image src={i.image} width={52} height={52} unoptimized alt="" className="h-13 w-13 rounded-xl object-cover"/>}
-                <div className="min-w-0 wrap-anywhere"><strong>{pick(lang,i.name,i.nameEn)}</strong><p className="text-sm text-brand">{price(i.price*cart[i.id])}</p></div></div>
-              {controls(i)}
+                <div className="min-w-0 wrap-anywhere"><strong>{pick(lang,i.name,i.nameEn)}</strong>{l.detail && <p className="text-sm muted-text">{l.detail}</p>}<p className="text-sm text-brand">{price(l.price*l.qty)}</p></div></div>
+              {stepper(i,l.options)}
             </div>)}
             <div className="grid grid-cols-2 gap-2">
               {[false,true].map(v=><button type="button" key={String(v)} aria-pressed={pickup===v} onClick={()=>setPickup(v)}

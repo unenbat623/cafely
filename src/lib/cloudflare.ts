@@ -12,6 +12,7 @@ export type CloudflareBindings = {
     get(key: string): Promise<{ body: ReadableStream; httpEtag: string; httpMetadata?: { contentType?: string } } | null>;
     delete(keys: string | string[]): Promise<void>;
   };
+  EMAIL?: { send(message: { from: { email: string; name: string }; to: string; subject: string; text: string }): Promise<unknown> };
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: { width: number; height: number; fit: "scale-down" }): {

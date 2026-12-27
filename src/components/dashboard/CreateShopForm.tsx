@@ -24,7 +24,7 @@ export default function CreateShopForm() {
   const [name, setName] = useState("");
   const [presetId, setPresetId] = useState("espresso");
   const [tagline, setTagline] = useState("");
-  const [sample, setSample] = useState(true);
+  const [sample, setSample] = useState(false);
 
   const preset = PRESETS.find((p) => p.id === presetId) ?? PRESETS[0];
   const theme = { ...DEFAULT_THEME, ...preset, ...presetLayout(preset.id), preset: preset.id };
@@ -109,7 +109,7 @@ export default function CreateShopForm() {
         >
           <span>
             <span className="block text-sm font-medium">Жишээ цэс суулгах</span>
-            <span className="mt-0.5 block text-xs muted-text">16 бүтээгдэхүүн, 5 ангилал — дараа нь засаж болно</span>
+            <span className="mt-0.5 block text-xs muted-text">Зохиомол 16 бүтээгдэхүүн, үнэ зочдод шууд харагдана. Нээхээсээ өмнө заавал солино.</span>
           </span>
           <span
             className={`relative h-6 w-11 shrink-0 rounded-full transition ${

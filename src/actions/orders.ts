@@ -1,5 +1,9 @@
 "use server";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
+import { notifyShop } from "@/lib/push";
+import { startPayment } from "@/lib/payments";
+import { allowAttempt } from "@/lib/auth";
 import { randomUUID } from "node:crypto";
 import { cloudflare } from "@/lib/cloudflare";
 import { publicShop } from "@/lib/shops";
@@ -33,6 +37,7 @@ export async function submitOrder(slug:string, raw:unknown) {
       return saved ? {receipt:saved} : {error:"Түр хүлээгээд дахин оролдоно уу.",retry:true};
     }
     const result = await placeOrder(shop.id,input.data);
+    if (result) after(()=>notifyShop(shop.id));
     return result ? {receipt:result} : {error:"Захиалга авахыг зогсоосон эсвэл цэс өөрчлөгдсөн байна. Цэсээ дахин нээнэ үү."};
   } catch (error) {
     if (error instanceof OrderConflictError) return {error:"Захиалгын дугаар өөр сагсанд ашиглагдсан байна. Кассаас лавлана уу.",conflict:true};
@@ -44,4 +49,14 @@ export async function orderStatus(slug:string,id:string) {
   if (!uuid.safeParse(id).success) return null;
   const shop = await publicShop(slug);
   return shop ? await receipt(shop.id,id) ?? null : null;
+}
+
+/** Create (or reuse) the QPay invoice for a saved order. The amount always comes from the database. */
+export async function payOrder(slug:string,id:string):Promise<{error?:string}> {
+  const failed={error:"QPay нэхэмжлэх үүсгэж чадсангүй. Дахин оролдох эсвэл касс дээр төлнө үү."};
+  if (!uuid.safeParse(id).success) return failed;
+  const shop=await publicShop(slug);
+  if (!shop || !await allowAttempt("pay-order",id)) return failed;
+  try { return await startPayment(shop.id,id) ? {} : failed; }
+  catch { console.error(JSON.stringify({level:"error",event:"qpay_invoice_failed"})); return failed; }
 }

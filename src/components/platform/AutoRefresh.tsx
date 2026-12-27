@@ -1,13 +1,14 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-export default function AutoRefresh(){
+/** Kitchen screens pass `background`: orders must keep arriving while the tab is hidden. */
+export default function AutoRefresh({background=false}:{background?:boolean}){
   const router=useRouter();
   useEffect(()=>{
-    const reload=()=>{if(!document.hidden) router.refresh();};
+    const reload=()=>{if(background || !document.hidden) router.refresh();};
     const interval=setInterval(reload,10000);
     document.addEventListener("visibilitychange",reload);
     return ()=>{ clearInterval(interval); document.removeEventListener("visibilitychange",reload); };
-  },[router]);
+  },[router,background]);
   return null;
 }

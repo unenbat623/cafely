@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarCheck, Clock, CookingPot, ExternalLink, FileText, Images, LayoutDashboard, MapPin,
-  MoreHorizontal, Palette, QrCode, Settings, Store, UtensilsCrossed, X,
+  BarChart3, CreditCard, MoreHorizontal, Palette, QrCode, Settings, Store, UtensilsCrossed, X,
 } from "lucide-react";
 
 const MAIN = [
@@ -16,6 +16,8 @@ const MAIN = [
 ];
 
 const MORE = [
+  { seg: "sales", label: "Борлуулалт", Icon: BarChart3 },
+  { seg: "payments", label: "Төлбөр & багц", Icon: CreditCard },
   { seg: "theme", label: "Дизайн", Icon: Palette },
   { seg: "content", label: "Агуулга", Icon: FileText },
   { seg: "gallery", label: "Зургийн цомог", Icon: Images },

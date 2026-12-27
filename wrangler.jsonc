@@ -11,6 +11,8 @@
   "images": { "binding": "IMAGES" },
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "cafely-media" }],
   "d1_databases": [{ "binding": "DB", "database_name": "cafely", "database_id": "a226af09-cf07-49fa-aa8d-d8ccc50a3bac", "migrations_dir": "migrations" }],
+  // Used only once MAIL_FROM is set to an address on an onboarded Email Service domain.
+  "send_email": [{ "name": "EMAIL" }],
   "vars": { "SITE_URL": "https://cafely.batbaatarunenbat20.workers.dev", "SEED_DEMO": "0" },
   "observability": { "enabled": true }
 }

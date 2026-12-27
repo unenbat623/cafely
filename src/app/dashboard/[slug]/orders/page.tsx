@@ -6,6 +6,10 @@ import { revalidatePath } from "next/cache";
 import Link from "next/link";
 import AutoRefresh from "@/components/platform/AutoRefresh";
 import NewOrderAlert from "./NewOrderAlert";
+import KitchenAlerts from "./KitchenAlerts";
+import { after } from "next/server";
+import { paidOrders, settleOpenOrders } from "@/lib/payments";
+import { pushKey } from "@/lib/push";
 
 async function change(slug:string,data:FormData) {
   "use server";
@@ -28,21 +32,23 @@ function waited(created:number) {
 export default async function Orders({params}:{params:Promise<{slug:string}>}) {
   const {slug} = await params;
   const shop = await dashboardShop(slug);
-  const [enabled,orders] = await Promise.all([accepting(shop.id),ordersFor(shop.id)]);
+  const [enabled,orders,paid] = await Promise.all([accepting(shop.id),ordersFor(shop.id),paidOrders(shop.id)]);
+  after(()=>settleOpenOrders(shop.id));
   const action = change.bind(null,slug);
   const active = orders.filter(o=>nextStage[o.status]);
   const closed = orders.filter(o=>!nextStage[o.status]);
   const buttons = {new:"Хүлээн авах",cooking:"Бэлэн болгох",ready:"Олгох",done:"",cancelled:""};
   return <div className="space-y-6">
-    <AutoRefresh/>
+    <AutoRefresh background/>
     <NewOrderAlert waiting={active.filter(o=>o.status==="new").length} latest={Math.max(0,...orders.map(o=>o.created))}/>
     <header className="flex flex-wrap items-center justify-between gap-4">
       <h1 className="font-display text-3xl font-bold">Хоолны захиалга</h1>
       <Link className="btn btn-ghost" href={"/s/"+slug+"/menu"}>Цэс нээх ↗</Link>
     </header>
+    <KitchenAlerts slug={slug} pushKey={pushKey()}/>
     <form action={action} className="card flex flex-wrap items-center justify-between gap-4 p-5">
       <div><strong>{enabled?"Захиалга авч байна":"Захиалга түр хаалттай"}</strong>
-        <p className="mt-2 text-sm muted-text">QR цэсээр ширээ болон авч явах захиалга авна. Төлбөрийг касс дээр авна.</p></div>
+        <p className="mt-2 text-sm muted-text">QR цэсээр ширээ болон авч явах захиалга авна. «QPay төлсөн» тэмдэггүй захиалгын төлбөрийг касс дээр авна.</p></div>
       <button name="enabled" value={enabled?"no":"yes"} className="btn btn-primary">{enabled?"Түр зогсоох":"Захиалга нээх"}</button>
     </form>
     <div className="grid grid-cols-3 gap-2">
@@ -60,19 +66,20 @@ export default async function Orders({params}:{params:Promise<{slug:string}>}) {
           <span className={"rounded-pill px-3 py-1 text-sm font-semibold "+{new:"bg-orange-400/15 text-orange-500",cooking:"bg-sky-400/15 text-sky-500",ready:"bg-emerald-400/15 text-emerald-500",done:"",cancelled:""}[o.status]}>{stages[o.status]}</span>
         </div>
         <p className="text-sm muted-text">{clock.format(o.created)} · {waited(o.created)}</p>
-        {o.lines.map(l=><p className="flex justify-between gap-2 wrap-anywhere" key={l.id}><span>{l.qty} × {l.name}</span><span>{formatPrice(l.qty*l.price,o.currency)}</span></p>)}
+        {o.lines.map((l,i)=><p className="flex justify-between gap-2 wrap-anywhere" key={i}><span>{l.qty} × {l.name}{l.detail && <strong className="block text-sm text-brand">{l.detail}</strong>}</span><span>{formatPrice(l.qty*l.price,o.currency)}</span></p>)}
         {o.note && <p className="rounded-xl bg-orange-400/10 p-3 wrap-anywhere">{o.note}</p>}
-        <strong className="mt-auto border-t border-line pt-3">Нийт {formatPrice(o.total,o.currency)}</strong>
+        <strong className="mt-auto border-t border-line pt-3">Нийт {formatPrice(o.total,o.currency)}{paid.has(o.id) && <span className="ml-2 rounded-pill bg-emerald-400/15 px-3 py-1 text-sm text-emerald-500">QPay төлсөн</span>}</strong>
         <form action={action} className="space-y-2">
           <input type="hidden" name="id" value={o.id}/><input type="hidden" name="from" value={o.status}/>
           <button className="btn btn-primary w-full" name="to" value={nextStage[o.status]}>{buttons[o.status]}</button>
           <details><summary className="cursor-pointer text-sm muted-text">Цуцлах</summary>
+            {paid.has(o.id) && <p className="mt-2 text-sm text-red-500">Зочин төлсөн. Цуцалбал мөнгийг нь QPay эсвэл кассаар өөрөө буцаана.</p>}
             <button className="btn btn-ghost mt-2" name="to" value="cancelled">Цуцлахыг батлах</button></details>
         </form>
       </article>)}
     </div>
     <details className="card p-5"><summary className="cursor-pointer font-bold">Сүүлийн 24 цагийн дууссан захиалга · {closed.length}</summary>
-      {closed.map(o=><p key={o.id} className="border-b border-line py-3 wrap-anywhere">#{o.ticket} · {stages[o.status]} · {formatPrice(o.total,o.currency)} · {o.lines.map(l=>l.qty+" × "+l.name).join(", ")}</p>)}
+      {closed.map(o=><p key={o.id} className="border-b border-line py-3 wrap-anywhere">#{o.ticket} · {stages[o.status]}{paid.has(o.id) && (o.status==="cancelled"?" · QPay төлсөн, буцаалт шаардлагатай":" · QPay төлсөн")} · {formatPrice(o.total,o.currency)} · {o.lines.map(l=>l.qty+" × "+l.name+(l.detail?" ("+l.detail+")":"")).join(", ")}</p>)}
     </details>
   </div>;
 }

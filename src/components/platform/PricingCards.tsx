@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { ArrowRight, Check, Minus } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 
-export default function PricingCards({ compact = false }: { compact?: boolean }) {
+export default function PricingCards({ compact = false, billing = false }: { compact?: boolean; billing?: boolean }) {
   return (
     <div className={`grid grid-cols-1 gap-5 ${compact ? "lg:grid-cols-3" : "lg:grid-cols-3"}`}>
       {PLANS.map((plan, i) => (
@@ -39,7 +39,7 @@ export default function PricingCards({ compact = false }: { compact?: boolean })
             href="/register"
             className={`btn mt-6 w-full !py-3 ${plan.highlight ? "btn-gradient" : "btn-ghost"}`}
           >
-            {plan.price === 0 ? "Үнэгүй эхлэх" : "Үнэгүй эхлэх"} <ArrowRight size={15} />
+            {plan.price === 0 ? "Үнэгүй эхлэх" : billing ? "Бүртгүүлээд авах" : "Удахгүй · Үнэгүй эхлэх"} <ArrowRight size={15} />
           </Link>
 
           <ul className="mt-7 space-y-3 text-sm">

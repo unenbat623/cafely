@@ -1,6 +1,7 @@
 import { timePattern } from "./hours";
 import { regions } from "./regions";
 import { z } from "zod";
+import { optionGroups } from "./options";
 import { DEFAULT_THEME, type ThemeConfig } from "./theme";
 
 /* ----------------------------------------------------------- Site схемүүд */
@@ -156,6 +157,7 @@ export const itemSchema = z.object({
   featured: z.boolean().default(false),
   available: z.boolean().default(true),
   sort: z.coerce.number().int().default(0),
+  options: optionGroups.default([]),
 });
 
 export type Category = z.infer<typeof categorySchema>;
