@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Clock, Globe, MapPin, Navigation, Phone } from "lucide-react";
 import Logo from "@/components/platform/Logo";
 import FacebookPage from "@/components/platform/FacebookPage";
+import GooglePhotos from "@/components/platform/GooglePhotos";
+import { photosReady } from "@/lib/googlePhotos";
 import { placeDetails } from "@/lib/mapReviews";
 import { FEATURES, KINDS, mapsLink, placeId, placePath } from "@/lib/places";
 import { isCapital } from "@/lib/regions";
@@ -19,6 +21,8 @@ export async function generateMetadata({params}:Props):Promise<Metadata> {
   const description = [c.kind && KINDS[c.kind],where(c.region),c.address].filter(Boolean).join(" · ")+". Байршил, салбар, холбоо барих мэдээлэл.";
   return {title,description,alternates:{canonical:placePath(c.osm)},openGraph:{title,description,url:placePath(c.osm)}};
 }
+
+export const dynamic = "force-dynamic";
 
 export default async function PlacePage({params}:Props) {
   const found = await placeDetails(placeId((await params).id));
@@ -44,6 +48,7 @@ export default async function PlacePage({params}:Props) {
           {!c.approx && <iframe src={map} title={c.name+" · Google Maps"} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-96 w-full border-0"/>}
           <p className="p-4 text-sm muted-text">{c.approx ? "Энэ газрын яг цэг бүртгэгдээгүй байна. Google Maps товчоор нэр, хаягаар нь хайна уу." : "Үнэлгээ, зочдын оруулсан зургийг Google Maps товчоор нээж үзнэ."}</p>
         </section>
+        {photosReady() && <GooglePhotos path={"/api/places/"+placePath(c.osm).slice(3)+"/photos"} name={c.name} maps={mapsLink(c)}/>}
         {c.facebook && <FacebookPage url={c.facebook} name={c.name}/>}
       </div>
       <div className="grid min-w-0 gap-6">

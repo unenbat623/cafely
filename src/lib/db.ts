@@ -336,6 +336,8 @@ export const SCHEMA: string[] = [
    BEGIN INSERT INTO subscriptions VALUES(NEW.shop_id,NEW.plan,NEW.paid_at+2592000000)
      ON CONFLICT(shop_id) DO UPDATE SET plan=NEW.plan,paid_until=max(paid_until,NEW.paid_at)+2592000000;
      UPDATE shops SET plan=NEW.plan,updated_at=NEW.paid_at WHERE id=NEW.shop_id; END`,
+  `CREATE TABLE IF NOT EXISTS google_places (
+    osm TEXT PRIMARY KEY, place TEXT NOT NULL, checked INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, hits INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_attempts_until ON attempts(until_ms)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,

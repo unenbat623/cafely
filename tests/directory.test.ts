@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { run } from "../src/lib/db";
+import { get, run } from "../src/lib/db";
 import { directory, directoryPage } from "../src/lib/directory";
 import { listedPlaces, placeDetails } from "../src/lib/mapReviews";
 import { combine, FEATURES, KINDS, PAGE, placeId, placePath, type Cafe } from "../src/lib/places";
@@ -112,4 +112,35 @@ test("map review requires admin, supports hiding and restoring", async () => {
   assert.equal((await lookup())?.mapsUrl,url);
   await saveReview("root",id,"pending","");
   assert.equal((await lookup())?.mapsUrl,undefined);
+});
+
+import { monthEnd, placePhotos, sameName } from "../src/lib/googlePhotos";
+
+test("Google photos match by name and distance, store only the place id and stop at the cap", async (t) => {
+  assert(sameName("Модерн номадс","Modern Nomads Restaurant"));
+  assert(!sameName("Elim restaurant","Tansag restaurant"));
+  assert.equal(monthEnd(Date.parse("2027-01-01T05:00:00Z")),Date.parse("2027-01-01T08:00:00Z"));
+  const place = listedPlaces.find(c=>c.osm==="node/3886060466")!;
+  assert.deepEqual(await placePhotos(place,"v"),{error:"off"});
+  process.env.GOOGLE_PLACES_API_KEY="test-key"; process.env.GOOGLE_PHOTOS_MONTHLY="3";
+  const calls:string[] = []; let far = false;
+  t.mock.method(globalThis,"fetch",async (url:string)=>{
+    calls.push(url);
+    if (url.endsWith(":searchText")) return Response.json({places:[
+      {id:"wrong",displayName:{text:"Other place"},location:{latitude:place.lat,longitude:place.lng}},
+      {id:"right",displayName:{text:"220 Cafe"},location:{latitude:place.lat+(far?1:0),longitude:place.lng}}]});
+    if (url.includes("/media")) return Response.json({photoUri:"https://lh3.googleusercontent.com/x"});
+    return Response.json({photos:[1,2].map(n=>({name:"places/right/photos/"+n,googleMapsUri:"https://maps.google.com/x",authorAttributions:[{displayName:"Bat",uri:"//maps.google.com/a"}]}))});
+  });
+  try {
+    const first = await placePhotos(place,"v");
+    assert("photos" in first && first.photos.length===2 && first.photos[0].authorLink==="https://maps.google.com/a");
+    assert(calls.every(u=>!u.includes("test-key")),"the key travels in a header only");
+    assert.deepEqual({...(await get("SELECT osm,place FROM google_places"))},{osm:place.osm,place:"right"});
+    assert.deepEqual(await placePhotos(place,"v"),{error:"limit"},"monthly cap");
+    assert.equal(calls.filter(u=>u.endsWith(":searchText")).length,1,"a known place is not searched again");
+    assert.equal(calls.filter(u=>u.includes("/media")).length,2,"no photo is fetched past the cap");
+    far = true; await run("DELETE FROM google_places");
+    assert.deepEqual(await placePhotos(place,"v"),{error:"none"},"a namesake far away is rejected");
+  } finally { delete process.env.GOOGLE_PLACES_API_KEY; delete process.env.GOOGLE_PHOTOS_MONTHLY; }
 });

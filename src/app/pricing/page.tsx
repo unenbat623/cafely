@@ -23,7 +23,7 @@ const COMPARE: Array<{ label: string; free: string; basic: string; pro: string }
   { label: "Зургийн цомог", free: "8", basic: "40", pro: "200" },
   { label: "Ширээний захиалга", free: "—", basic: "✓", pro: "✓" },
   { label: "Монгол / Англи", free: "✓", basic: "✓", pro: "✓" },
-  { label: "Өөрийн домэйн", free: "—", basic: "—", pro: "✓" },
+  { label: "Өөрийн домэйн", free: "—", basic: "—", pro: "Удахгүй" },
   { label: "Дэмжлэг", free: "И-мэйл", basic: "И-мэйл", pro: "Тэргүүн ээлж" },
 ];
 
