@@ -49,11 +49,18 @@ try {
   const [first,retry]=await Promise.all([placeOrder(shop.id,order),placeOrder(shop.id,order)]);
   assert(first); assert.deepEqual(first,retry);
   await assert.rejects(placeOrder(shop.id,{...order,note:"changed"}),OrderConflictError);
-  const others=await Promise.all(Array.from({length:10},()=>placeOrder(shop.id,{...order,id:crypto.randomUUID()})));
-  assert.equal(new Set(others.map(x=>x?.ticket)).size,10);
-  assert(others.every(Boolean));
-  assert.equal((await ordersFor(shop.id)).length,11);
-  console.log("PASS D1 rejection, idempotency and ten concurrent orders");
+  let total=1;
+  for (const count of [10,50,100]) {
+    const start=performance.now();
+    const others=await Promise.all(Array.from({length:count},()=>placeOrder(shop.id,{...order,id:crypto.randomUUID()})));
+    assert(others.every(Boolean));
+    assert.equal(new Set(others.map(x=>x?.ticket)).size,count);
+    assert.deepEqual(others.map(x=>Number(x.ticket)).sort((a,b)=>a-b),Array.from({length:count},(_,i)=>total+i+1));
+    total+=count;
+    assert.equal((await ordersFor(shop.id)).length,total);
+    console.log(`PASS local D1 ${count} concurrent orders (${Math.round(performance.now()-start)}ms)`);
+  }
+  console.log("PASS D1 rejection, idempotency and 161 distinct tickets");
 
   const bytes=await raster(await readFile("public/demo/latte.jpg"));
   const media=await saveMedia(shop.id,bytes,".webp","cf-test");
