@@ -1,15 +1,10 @@
-import { cloudflare } from "./cloudflare";
 import type { Hours } from "./types";
 import { regions } from "./regions";
 import { all } from "./db";
-import { reviewedPlaces } from "./mapReviews";
+import { listedPlaces, publicReviews } from "./mapReviews";
+import { cafeIndex, combine, passes, PAGE, type Cafe, type Filters, type PlaceDetails } from "./places";
 
-export type Cafe = {
-  name: string; region: string; address: string; lat: number; lng: number;
-  alias: string; slug?: string; hasMenu?: number; osm?: string; mapsUrl?: string; hours?: Hours; image?: string;
-};
-
-export async function directory(): Promise<Cafe[]> {
+async function listedShops(): Promise<Cafe[]> {
   const rows = await all<Cafe & {schedule:string|null}>(`
     SELECT slug, name,
       CASE WHEN json_extract(settings,'$.contact.confirmedHours')=1
@@ -23,13 +18,27 @@ export async function directory(): Promise<Cafe[]> {
     FROM shops WHERE status='active' AND owner_id NOT IN (SELECT user_id FROM suspended)
       AND json_valid(settings) AND region IN (${regions.map(() => "?").join(",")}) AND length(trim(address))>0
     ORDER BY name`, [...regions]);
-  const shops = rows.map(({schedule,...shop})=>({
+  return rows.map(({schedule,...shop})=>({
     ...shop, hours:schedule ? JSON.parse(schedule) as Hours : undefined
   }));
-  const showUnverified=process.env.NODE_ENV!=="production" && !process.env.VERCEL && !cloudflare() && process.env.DIRECTORY_SHOW_UNVERIFIED==="1";
-  const places = (await reviewedPlaces()).filter(c=>c.review?.status==="matched" || (showUnverified && c.review?.status!=="hidden"))
-    .map(({review,...c})=>({...c, mapsUrl:review?.status==="matched" ? review.url : undefined}));
-  return [...shops, ...places.filter(c => !shops.some(s =>
-    s.name.trim().toLowerCase() === c.name.toLowerCase() &&
-    Math.abs(s.lat-c.lat)<0.0004 && Math.abs(s.lng-c.lng)<0.0006))];
+}
+
+const card = ({name,alias,region,lat,lng,osm,address,kind,cuisine,features,branches,facebook,approx}:PlaceDetails):Cafe =>
+  ({name,alias,region,lat,lng,osm,address,kind,cuisine,features,branches,facebook:facebook?1:undefined,approx:approx?1:undefined});
+
+/**
+ * Everything the first response needs. The full place list is a static file
+ * (public/places.json) that the browser loads afterwards, so the page stays small.
+ */
+export async function directoryPage(filters:Filters) {
+  const [shops,reviews] = await Promise.all([listedShops(),publicReviews()]);
+  const every = combine(shops,listedPlaces as unknown as Cafe[],reviews);
+  const found = every.filter(c=>passes(c,()=>cafeIndex(c),filters));
+  return {shops, reviews, total:found.length,
+    first:found.slice(0,PAGE).map(c=>c.slug ? c : card(c as unknown as PlaceDetails))};
+}
+
+export async function directory(): Promise<Cafe[]> {
+  const [shops,reviews] = await Promise.all([listedShops(),publicReviews()]);
+  return combine(shops,(listedPlaces as PlaceDetails[]).map(card),reviews);
 }

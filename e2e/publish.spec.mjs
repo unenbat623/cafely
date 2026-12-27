@@ -13,10 +13,10 @@ test("publish a cafe and decode the selected table download",async ({page,contex
   await page.locator("button[type=submit]").click();
   await page.waitForURL("**"+owner+"**",{timeout:20000});
   await page.goto(owner+"/contact",{waitUntil:"domcontentloaded"});
-  await page.getByLabel("Улаанбаатар хотын дүүрэг").selectOption("Хан-Уул");
+  await page.getByLabel("Дүүрэг, аймаг").selectOption("Хан-Уул");
   await page.getByLabel("Хаяг (монгол)").fill("Туршилтын хаяг "+slug);
   await page.getByRole("button",{name:/Цагаа нягталсан/}).click();
-  await expect(page.getByLabel("Улаанбаатар хотын дүүрэг")).toHaveValue("Хан-Уул");
+  await expect(page.getByLabel("Дүүрэг, аймаг")).toHaveValue("Хан-Уул");
   await expect(page.getByLabel("Хаяг (монгол)")).toHaveValue("Туршилтын хаяг "+slug);
   await page.getByRole("button",{name:"Хадгалах",exact:true}).click();
   const publish = page.getByRole("button",{name:"Нийтлэх",exact:true});

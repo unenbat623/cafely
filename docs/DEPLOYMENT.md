@@ -53,10 +53,9 @@ The [QPay Quick QR invoice guide](https://developer.qpay.mn/mn/docs/quick-qr/pos
 
 ## PR #3 release acceptance
 
-The cafe import is hidden from public production until an administrator saves a
-verified match in /admin/maps. A name/branch/coordinate/address check is manual;
-do not mark records verified solely because an API returned a candidate. Local
-development/CI (not Cloudflare runtime) can explicitly set DIRECTORY_SHOW_UNVERIFIED=1 for fixture tests.
+Open-data places are public with a "not verified by Cafely" note. An administrator
+can hide a place or save a verified Google Maps link in /admin/maps; do not mark
+records verified solely because an API returned a candidate.
 
 Order submission limits use fixed five-minute windows: 15 requests per guest
 cookie per shop, 60 per trusted Cloudflare/Vercel IP per shop, 30 per table (200 for pickup),

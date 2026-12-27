@@ -20,7 +20,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({
     compatibilityDate:config.compatibility_date,compatibilityFlags:config.compatibility_flags,
     d1Databases:{DB:"isolated-db"},r2Buckets:{MEDIA:"isolated-media"},images:{binding:"IMAGES"},
     assets:{directory:resolve(root,config.assets.directory),binding:"ASSETS",routerConfig:{has_user_worker:true},assetConfig:{not_found_handling:"none"}},
-    bindings:{SITE_URL:origin,SEED_DEMO:"0",DIRECTORY_SHOW_UNVERIFIED:"1"}
+    bindings:{SITE_URL:origin,SEED_DEMO:"0"}
   }]
 }));
 try {
@@ -45,7 +45,9 @@ try {
     console.log("PASS Worker",path);
   }
   await ok("/api/health",/"database":"ready"/);
-  await ok("/",/Улаанбаатарын кафены лавлах/);
+  await ok("/",/Монголын кафе, рестораны лавлах/);
+  await ok("/p/node-3886060466",/220 Cafe/);
+  assert.equal((await request("/p/node-1")).status,404);
   await ok("/business",/Cafely/);
   await ok("/example",/Cafely/);
   await ok("/s/smoke-cafe/menu?table=3",/Ширээ/);

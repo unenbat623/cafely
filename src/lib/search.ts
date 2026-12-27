@@ -4,6 +4,14 @@ const districts: Record<string,string> = {
   "Налайх":"нд nalaikh nalaih", "Сонгинохайрхан":"схд songinokhairkhan",
   "Сүхбаатар":"сбд sukhbaatar suhbaatar", "Хан-Уул":"худ khan uul khanuul хануул",
   "Чингэлтэй":"чд chingeltei",
+  "Архангай аймаг":"arkhangai цэцэрлэг tsetserleg", "Баян-Өлгий аймаг":"bayan ulgii olgii өлгий",
+  "Баянхонгор аймаг":"bayankhongor", "Булган аймаг":"bulgan", "Говь-Алтай аймаг":"govi gobi altai",
+  "Говьсүмбэр аймаг":"govisumber чойр choir", "Дархан-Уул аймаг":"darkhan uul", "Дорноговь аймаг":"dornogovi сайншанд sainshand",
+  "Дорнод аймаг":"dornod чойбалсан choibalsan", "Дундговь аймаг":"dundgovi мандалговь mandalgovi",
+  "Завхан аймаг":"zavkhan улиастай uliastai", "Орхон аймаг":"orkhon эрдэнэт erdenet",
+  "Өвөрхангай аймаг":"uvurkhangai арвайхээр arvaikheer хархорин kharkhorin", "Өмнөговь аймаг":"umnugovi даланзадгад dalanzadgad",
+  "Сүхбаатар аймаг":"sukhbaatar баруун урт baruun urt", "Сэлэнгэ аймаг":"selenge", "Төв аймаг":"tuv зуунмод zuunmod",
+  "Увс аймаг":"uvs улаангом ulaangom", "Ховд аймаг":"khovd", "Хөвсгөл аймаг":"khuvsgul мөрөн murun хатгал khatgal", "Хэнтий аймаг":"khentii өндөрхаан",
 };
 
 function normalize(text:string) {

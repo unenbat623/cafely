@@ -1,5 +1,5 @@
 // Run explicitly with an OSM id or --all. Never save or auto-approve matches.
-import cafes from "../src/lib/cafes.json" with { type: "json" };
+import cafes from "../src/lib/places.json" with { type: "json" };
 
 const key = process.env.GOOGLE_PLACES_API_KEY;
 const target = process.argv[2];
@@ -18,7 +18,7 @@ for (const cafe of rows) {
       "X-Goog-FieldMask": "places.displayName,places.location,places.businessStatus,places.googleMapsUri,places.attributions"
     },
     body: JSON.stringify({
-      textQuery: cafe.name+", Ulaanbaatar, Mongolia",
+      textQuery: cafe.name+", "+cafe.region+", Mongolia",
       locationBias: {circle:{center:{latitude:cafe.lat,longitude:cafe.lng},radius:250}},
       pageSize:3
     }),
@@ -26,7 +26,7 @@ for (const cafe of rows) {
   });
   if (!res.ok) throw Error("Google Maps · HTTP "+res.status+" · "+cafe.osm);
   const {places=[]} = await res.json();
-  console.log("\n© OpenStreetMap contributors ·",cafe.osm,cafe.name,cafe.region);
+  console.log("\nНээлттэй өгөгдөл ·",cafe.osm,cafe.name,cafe.region);
   if (!places.length) console.log("Google Maps · Илэрцгүй");
   for (const place of places) {
     const p = place.location;

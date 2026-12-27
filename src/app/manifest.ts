@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Cafely — Улаанбаатарын кафены лавлах",
+    name: "Cafely — Монголын кафе, рестораны лавлах",
     short_name: "Cafely",
     description: "Улаанбаатарын кафе, кофе шопын байршил, цахим цэс.",
     start_url: "/",

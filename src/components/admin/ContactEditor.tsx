@@ -1,6 +1,6 @@
 "use client";
 
-import { regions } from "@/lib/regions";
+import { districts, provinces } from "@/lib/regions";
 import { toast } from "sonner";
 import { ExternalLink, MapPin } from "lucide-react";
 import { saveSettings } from "@/actions/shop";
@@ -43,12 +43,13 @@ export default function ContactEditor({ site }: { site: SiteSettings }) {
         <p className="mt-1 text-sm muted-text">Утас, хаяг, Google Map, цагийн хуваарь, сошиал холбоос.</p>
       </header>
 
-      <Card title="Cafely · Кафены лавлах" desc="Улаанбаатар дахь дүүргээ сонгож монгол хаягаа бөглөөд хадгалж, нийтлээрэй. Нэр, хаяг, байршил, сайт болон цэс нийтэд харагдана.">
-        <Field label="Улаанбаатар хотын дүүрэг">
+      <Card title="Cafely · Лавлах" desc="Дүүрэг эсвэл аймгаа сонгож монгол хаягаа бөглөөд хадгалж, нийтлээрэй. Нэр, хаяг, байршил, сайт болон цэс нийтэд харагдана.">
+        <Field label="Дүүрэг, аймаг">
           <select className="field" value={draft.contact.directoryDistrict}
             onChange={e => update(d => { d.contact.directoryDistrict = e.target.value as typeof d.contact.directoryDistrict; })}>
             <option value="">Лавлахад харуулахгүй</option>
-            {regions.map(region => <option key={region}>{region}</option>)}
+            <optgroup label="Улаанбаатар">{districts.map(region => <option key={region}>{region}</option>)}</optgroup>
+            <optgroup label="Аймаг">{provinces.map(region => <option key={region}>{region}</option>)}</optgroup>
           </select>
         </Field>
       </Card>

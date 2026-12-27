@@ -14,7 +14,6 @@ try {
   globalThis.__cafelyBindings = proxy.env;
   process.env.SITE_URL = "https://cafely.test";
   process.env.SEED_DEMO = "0";
-  process.env.DIRECTORY_SHOW_UNVERIFIED = "1";
   const db=proxy.env.DB;
   const migrations=(await readdir("migrations")).filter(x=>x.endsWith(".sql")).sort();
   for (const file of migrations) {
@@ -35,7 +34,9 @@ try {
     const actual=(await db.prepare(names).all()).results;
     assert.deepEqual(actual.map(x=>[x.type,x.name]),reference.prepare(names).all().map(x=>[x.type,x.name]));
   } finally { reference.close(); }
-  assert.equal((await directory()).filter(x=>x.osm).length,0,"Cloudflare must never expose unreviewed imports");
+  assert((await directory()).some(x=>x.osm),"open-data places are listed");
+  await run("INSERT INTO map_reviews SELECT 'node/3886060466','stale','hidden','','legacy',1");
+  assert((await directory()).some(x=>x.osm==="node/3886060466"),"a decision about older data does not apply");
 
   const shop=await createShop({name:"CF Test",ownerId:"legacy",withSampleMenu:false});
   await run("INSERT INTO categories(id,shop_id,name) VALUES('c',?,'Coffee')",[shop.id]);

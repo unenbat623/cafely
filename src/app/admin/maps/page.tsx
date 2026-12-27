@@ -24,17 +24,20 @@ async function update(form:FormData) {
 
 const labels = {pending:"Шалгаагүй", matched:"Тулгасан", hidden:"Нуусан"};
 export default async function MapAdmin({searchParams}:{
-  searchParams:Promise<{status?:string;error?:string;q?:string}>
+  searchParams:Promise<{status?:string;error?:string;q?:string;page?:string}>
 }) {
   await admin();
-  const {status="pending",error,q=""} = await searchParams;
+  const {status="pending",error,q="",page="1"} = await searchParams;
   const places = await reviewedPlaces();
-  const rows = places.filter(c=>(c.review?.status ?? "pending")===status &&
+  const found = places.filter(c=>(c.review?.status ?? "pending")===status &&
     [c.name,c.region,c.alias].join(" ").toLowerCase().includes(String(q).trim().toLowerCase()));
+  const at = Math.max(1,Math.min(Number.parseInt(page) || 1,Math.ceil(found.length/50) || 1));
+  const rows = found.slice((at-1)*50,at*50);
+  const to = (n:number) => "/admin/maps?"+new URLSearchParams({status,q:String(q),page:String(n)});
   return <main className="container-x space-y-6 py-10">
     <Link href="/admin" className="text-brand">← Удирдлага</Link>
     <h1 className="text-3xl font-bold">Байршил шалгах</h1>
-    <p>Нэр, салбар, хаяг, газрын зургийн цэг, ажиллаж байгаа эсэхийг тулгана уу. Таарвал Google Maps дээрх тухайн газрын холбоосыг хадгална. Хаагдсан эсвэл зөрүүтэй газрыг нууж болно.</p>
+    <p>Нэр, салбар, хаяг, газрын зургийн цэг, ажиллаж байгаа эсэхийг тулгана уу. Таарвал Google Maps дээрх тухайн газрын холбоосыг хадгална. Хаагдсан эсвэл зөрүүтэй газрыг нуувал лавлахаас шууд алга болно. Шалгаагүй газар лавлахад баталгаажаагүй гэсэн тайлбартай харагдана.</p>
     <nav className="flex flex-wrap gap-3">{Object.entries(labels).map(([key,label])=>
       <Link key={key} className={status===key?"btn btn-gradient":"btn btn-ghost"} href={"/admin/maps?status="+key}>
         {label} · {places.filter(c=>(c.review?.status ?? "pending")===key).length}
@@ -50,9 +53,9 @@ export default async function MapAdmin({searchParams}:{
       <input type="hidden" name="osm" value={c.osm}/>
       <h2 className="font-bold">{c.name} · {c.region} · {c.address}</h2>
       <div className="flex flex-wrap gap-4 text-brand">
-        <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.name+", "+c.region+", Ulaanbaatar")}>Google Maps дээр хайх ↗</a>
+        <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.name+", "+c.region+", Mongolia")}>Google Maps дээр хайх ↗</a>
         <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`}>{c.lat}, {c.lng} ↗</a>
-        <a target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/"+c.osm}>OpenStreetMap ↗</a>
+        {c.osm.startsWith("ov/") ? c.facebook && <a target="_blank" rel="noreferrer" href={c.facebook}>Facebook ↗</a> : <a target="_blank" rel="noreferrer" href={"https://www.openstreetmap.org/"+c.osm}>OpenStreetMap ↗</a>}
       </div>
       {c.review && <p>Сүүлд шалгасан өдөр · {new Date(c.review.reviewed).toLocaleDateString("sv-SE",{timeZone:"Asia/Ulaanbaatar"})}</p>}
       <input aria-label="Google Maps холбоос" type="url" className="field" name="url" required maxLength={2048} defaultValue={c.review?.url} placeholder="https://maps.app.goo.gl/…"/>
@@ -62,5 +65,10 @@ export default async function MapAdmin({searchParams}:{
         {status!=="pending" && <button className="btn btn-ghost" name="status" value="pending" formNoValidate>Шалгаагүй төлөвт буцаах</button>}
       </div>
     </form>)}
+    {found.length>50 && <nav className="flex items-center gap-4">
+      {at>1 && <Link className="btn btn-ghost" href={to(at-1)}>← Өмнөх</Link>}
+      <span>{at} / {Math.ceil(found.length/50)}</span>
+      {at*50<found.length && <Link className="btn btn-ghost" href={to(at+1)}>Дараах →</Link>}
+    </nav>}
   </main>;
 }

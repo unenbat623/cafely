@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { run } from "../src/lib/db";
-import { directory } from "../src/lib/directory";
+import { directory, directoryPage } from "../src/lib/directory";
+import { listedPlaces, placeDetails } from "../src/lib/mapReviews";
+import { combine, FEATURES, KINDS, PAGE, placeId, placePath, type Cafe } from "../src/lib/places";
 import { createShop, readSettings, writeSettings } from "../src/lib/shops";
 import { regions } from "../src/lib/regions";
 
@@ -9,12 +12,45 @@ process.env.DATABASE_FILE = ":memory:";
 delete process.env.TURSO_DATABASE_URL;
 delete process.env.VERCEL;
 process.env.SEED_DEMO = "0";
-process.env.DIRECTORY_SHOW_UNVERIFIED = "1";
+
+const none = {q:"",region:"",kind:"",cuisine:"",feature:"",menus:false};
+
+test("the open dataset covers every province and is safe to render", () => {
+  assert(listedPlaces.length > 1500);
+  assert.equal(new Set(listedPlaces.map(c=>c.osm)).size,listedPlaces.length);
+  const web = (s?:string) => !s || /^https?:$/.test(new URL(s).protocol);
+  for (const c of listedPlaces) {
+    assert(regions.some(r=>r===c.region),c.name);
+    assert(c.lat>41 && c.lat<53 && c.lng>87 && c.lng<120,c.name);
+    assert.equal(placeId(placePath(c.osm).slice(3)),c.osm);
+    assert(c.kind && c.kind in KINDS && (c.features ?? []).every(f=>f in FEATURES));
+    assert(web(c.facebook) && web(c.website) && web(c.instagram),c.name);
+    assert((c.phone ?? []).every(p=>/^\d{8}$/.test(p)));
+    assert(!("email" in c));
+  }
+  assert.equal(regions.filter(r=>r.endsWith("аймаг") && !listedPlaces.some(c=>c.region===r)).length,0);
+  const slim = JSON.parse(readFileSync("public/places.json","utf8")) as Cafe[];
+  assert.deepEqual(slim.map(c=>c.osm),listedPlaces.map(c=>c.osm),"browser list matches the server list");
+});
+
+test("first page is small, filters agree with the browser list, branches are linked", async () => {
+  const all = await directoryPage(none);
+  assert.equal(all.first.length,PAGE);
+  assert.equal(all.total,listedPlaces.length);
+  assert(all.first.every(c=>!("phone" in c)));
+  const ub = await directoryPage({...none,region:"Улаанбаатар"});
+  const aimag = await directoryPage({...none,region:"Сүхбаатар аймаг"});
+  assert(ub.total>1000 && aimag.total>0 && aimag.first.every(c=>c.region==="Сүхбаатар аймаг"));
+  assert((await directoryPage({...none,cuisine:"Солонгос",region:"Улаанбаатар"})).total>10);
+  const chain = listedPlaces.find(c=>c.brand==="tomntoms")!;
+  const detail = await placeDetails(chain.osm);
+  assert.equal(detail!.branches.length+1,chain.branches);
+  assert.equal(await placeDetails("node/1"),undefined);
+  const twin = {...all.first[0],osm:undefined,slug:"mine"} as Cafe;
+  assert.equal(combine([twin],all.first,all.reviews).length,PAGE,"a registered shop replaces its open-data twin");
+});
 
 test("directory lists published opt-ins only and respects suspensions", async () => {
-  delete process.env.DIRECTORY_SHOW_UNVERIFIED;
-  assert.equal((await directory()).length,0,"unverified import is hidden by default");
-  process.env.DIRECTORY_SHOW_UNVERIFIED="1";
   const initial = await directory();
   assert(initial.length > 0);
   assert(initial.every(c => regions.some(r => r === c.region) && c.lat && c.lng));
@@ -70,14 +106,10 @@ test("map review requires admin, supports hiding and restoring", async () => {
   assert.ok(await lookup());
   await saveReview("root",id,"hidden","");
   assert.equal(await lookup(),undefined);
+  assert.equal(await placeDetails(id),undefined,"a hidden place has no page");
   const url="https://www.google.com/maps/place/Fixture";
   await saveReview("root",id,"matched",url);
   assert.equal((await lookup())?.mapsUrl,url);
-  delete process.env.DIRECTORY_SHOW_UNVERIFIED;
-  assert.equal((await lookup())?.mapsUrl,url);
-  assert.equal((await directory()).filter(c=>c.osm).length,1);
   await saveReview("root",id,"pending","");
-  assert.equal(await lookup(),undefined);
-  process.env.DIRECTORY_SHOW_UNVERIFIED="1";
   assert.equal((await lookup())?.mapsUrl,undefined);
 });

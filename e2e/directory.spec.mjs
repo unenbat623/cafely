@@ -6,9 +6,9 @@ test("UB search, saved cafes, shared filters and proximity", async ({page,contex
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({latitude:47.91322, longitude:106.913548});
   await page.setViewportSize({width:320,height:800});
-  await page.goto("/?q=220&district=Сүхбаатар");
+  await page.goto("/?q=220+cafe&district=Сүхбаатар");
   const search = page.getByRole("searchbox");
-  await expect(search).toHaveValue("220");
+  await expect(search).toHaveValue("220 cafe");
   await expect(page.getByRole("article")).toHaveCount(1);
   await page.getByRole("button",{name:"220 Cafe хадгалах"}).click();
   await page.reload();
@@ -17,14 +17,35 @@ test("UB search, saved cafes, shared filters and proximity", async ({page,contex
   await page.getByLabel(/Хадгалсан/).check();
   await expect(page.getByRole("article")).toHaveCount(1);
   await page.getByLabel(/Хадгалсан/).uncheck();
-  await search.fill("сбд 220");
+  await search.fill("сбд 220 cafe");
   await expect(page.getByRole("article")).toHaveCount(1);
   await page.getByText("Шүүлт арилгах").click();
   await page.getByText("Надад ойр").click();
   await expect(page.getByRole("article").first()).toContainText("0.0 км");
   await expect(page.getByRole("article").first()).toContainText("220 Cafe");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.getByLabel("Дүүрэг",{exact:true}).selectOption("Налайх");
+  await page.getByLabel("Байршил",{exact:true}).selectOption("Багахангай");
   await expect(page.getByText("Тохирох газар олдсонгүй.")).toBeVisible();
+  await page.getByLabel("Байршил",{exact:true}).selectOption("Дархан-Уул аймаг");
+  await expect(page.getByRole("article").first()).toContainText("Дархан-Уул аймаг");
+  await page.getByRole("button",{name:"Түргэн хоол"}).click();
+  await expect(page.getByRole("article").first()).toContainText("Түргэн хоол");
   expect((await page.request.get("/dashboard/any/attendance/export?month=2030-01")).status()).toBe(401);
+});
+
+test("a place page shows the map, branches and photos on request", async ({page})=>{
+  // Third-party frames stay out of the test run.
+  await page.route(/facebook\.com|google\.com/, route=>route.fulfill({contentType:"text/html",body:"ok"}));
+  await page.setViewportSize({width:320,height:800});
+  await page.goto("/?q=tom+n+toms+tower&kind=coffee");
+  await expect(page.getByRole("article").first()).toContainText("салбар");
+  await page.getByRole("article").first().getByRole("heading").getByRole("link").click();
+  await expect(page).toHaveURL(/\/p\//);
+  await expect(page.getByRole("heading",{name:/Ижил нэртэй салбарууд/})).toBeVisible();
+  await expect(page.locator('iframe[src^="https://www.google.com/maps"]')).toHaveCount(1);
+  await expect(page.locator('iframe[src*="facebook.com"]')).toHaveCount(0);
+  await page.getByRole("button",{name:"Зургийг үзэх"}).click();
+  await expect(page.locator('iframe[src^="https://www.facebook.com/plugins/page.php"]')).toHaveCount(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect((await page.request.get("/p/node-1")).status()).toBe(404);
 });
