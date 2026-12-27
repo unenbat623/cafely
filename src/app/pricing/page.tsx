@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { currentUser } from "@/lib/auth";
-import { paymentProvider } from "@/lib/billing";
+import { billingAvailable } from "@/lib/billing";
 import Nav from "@/components/platform/Nav";
 import Footer from "@/components/platform/Footer";
 import PricingCards from "@/components/platform/PricingCards";
@@ -29,7 +29,7 @@ const COMPARE: Array<{ label: string; free: string; basic: string; pro: string }
 
 export default async function PricingPage() {
   const user = await currentUser();
-  const billing = paymentProvider() !== null;
+  const billing = billingAvailable();
 
   return (
     <>
@@ -45,7 +45,7 @@ export default async function PricingPage() {
               Бизнестээ <span className="gradient-text">тохирсон багц</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl leading-relaxed muted-text">
-              {billing ? "Үнэгүй эхлээд, багцаа удирдлагын хэсгээс QPay-ээр ахиулна." : "Одоогоор зөвхөн Эхлэл багцад бүртгүүлэх боломжтой."}
+              {billing ? "Үнэгүй эхлээд, багцаа удирдлагын хэсгээс онлайнаар ахиулна." : "Одоогоор зөвхөн Эхлэл багцад бүртгүүлэх боломжтой."}
             </p>
           </div>
         </section>

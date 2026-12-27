@@ -96,3 +96,9 @@ roll back to a writer that can bypass those claims while accepting traffic.
    SHA and schema on the restored instance before switching traffic. Restore
    monitoring/alerts separately. Obtain the operator's explicit merge and deploy
    approval. Build and SQLite acceptance alone do not replace these gates.
+
+## Wire payments
+
+See [Wire merchant onboarding and release gates](WIRE.md). Both Wire flags
+are disabled by default; no production payment, credential or migration is
+required for local tests.

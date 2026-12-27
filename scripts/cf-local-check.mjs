@@ -54,6 +54,18 @@ try {
   assert(others.every(Boolean));
   assert.equal((await ordersFor(shop.id)).length,11);
   console.log("PASS D1 rejection, idempotency and ten concurrent orders");
+  // Validate the new payment uniqueness guards on real local D1.
+  const wireAttempt=(id,subject,kind)=>db.prepare(`INSERT INTO wire_attempts
+   (id,shop_id,kind,subject,amount,fingerprint,return_url,description,created,expires)
+   VALUES(?,?,?,?,8000,'fixture','https://cafely.test','fixture',1,2)`).bind(id,shop.id,kind,subject).run();
+  await wireAttempt("wire-1",order.id,"order");
+  await assert.rejects(wireAttempt("wire-2",order.id,"order"),/UNIQUE/);
+  await db.prepare("UPDATE wire_attempts SET state='canceled' WHERE id='wire-1'").run();
+  await wireAttempt("wire-2",order.id,"order");
+  await wireAttempt("plan-1","basic","plan");
+  await assert.rejects(wireAttempt("plan-2","pro","plan"),/UNIQUE/);
+  console.log("PASS D1 Wire uniqueness, canceled retry and plan exclusivity");
+
 
   const bytes=await raster(await readFile("public/demo/latte.jpg"));
   const media=await saveMedia(shop.id,bytes,".webp","cf-test");
