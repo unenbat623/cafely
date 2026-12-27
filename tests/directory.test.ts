@@ -122,7 +122,9 @@ test("Google photos match by name and distance, store only the place id and stop
   assert.equal(monthEnd(Date.parse("2027-01-01T05:00:00Z")),Date.parse("2027-01-01T08:00:00Z"));
   const place = listedPlaces.find(c=>c.osm==="node/3886060466")!;
   assert.deepEqual(await placePhotos(place,"v"),{error:"off"});
-  process.env.GOOGLE_PLACES_API_KEY="test-key"; process.env.GOOGLE_PHOTOS_MONTHLY="3";
+  process.env.GOOGLE_PLACES_API_KEY="test-key"; process.env.GOOGLE_PHOTOS_MONTHLY="0";
+  assert.deepEqual(await placePhotos(place,"v"),{error:"off"},"a zero cap switches photos off");
+  process.env.GOOGLE_PHOTOS_MONTHLY="3";
   const calls:string[] = []; let far = false;
   t.mock.method(globalThis,"fetch",async (url:string)=>{
     calls.push(url);

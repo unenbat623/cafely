@@ -13,7 +13,8 @@ const PER_PLACE = 4;
 const RECHECK = 90*86400_000;
 const API = "https://places.googleapis.com/v1/";
 const key = () => process.env.GOOGLE_PLACES_API_KEY?.trim();
-export const photosReady = () => !!key();
+/** GOOGLE_PHOTOS_MONTHLY=0 switches photos off without removing the key. */
+export const photosReady = () => !!key() && monthlyLimit("photo")>0;
 
 /** Below the free monthly tiers (1,000 photos, 5,000 searches) unless the owner raises it. */
 function monthlyLimit(kind:"photo"|"search") {
