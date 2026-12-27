@@ -1,3 +1,4 @@
+import { accepting } from "@/lib/orders";
 import { notFound } from "next/navigation";
 import { publicShop, publicSettings } from "@/lib/shops";
 import { listCategories, listFeatured, listItems } from "@/lib/data";
@@ -11,7 +12,7 @@ export default async function ShopHome({ params }: { params: Promise<{ slug: str
   if (!shop) notFound();
 
   return (
-    <HomeView
+    <HomeView ordersEnabled={await accepting(shop.id)}
       slug={slug}
       site={await publicSettings(shop)}
       categories={await listCategories(shop.id, true)}

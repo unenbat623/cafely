@@ -1,4 +1,5 @@
 import { validateServices } from "./security";
+import { cloudflare, type CloudflareBindings } from "./cloudflare";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -22,7 +23,7 @@ type Driver = {
   run: (sql: string, args: Args) => Promise<void>;
   /** Олон мэдэгдлийг нэг удаагийн хандалтаар (cold start-ыг хурдасгана) */
   runMany: (statements: string[]) => Promise<void>;
-  kind: "sqlite" | "turso";
+  kind: "sqlite" | "turso" | "d1";
 };
 
 declare global {
@@ -56,6 +57,20 @@ async function createTursoDriver(url: string, authToken?: string): Promise<Drive
   };
 }
 
+/** D1's schema is applied at deploy time from migrations/, not on first request. */
+function createD1Driver(db: CloudflareBindings["DB"]): Driver {
+  const query = (sql: string, args: Args) => {
+    const statement = db.prepare(sql);
+    return (args.length ? statement.bind(...args) : statement).all();
+  };
+  return {
+    kind: "d1",
+    all: async (sql, args) => (await query(sql, args)).results ?? [],
+    run: async (sql, args) => { await query(sql, args); },
+    runMany: async (statements) => { await db.batch(statements.map((sql) => db.prepare(sql))); },
+  };
+}
+
 async function createSqliteDriver(file: string): Promise<Driver> {
   const { DatabaseSync } = await import("node:sqlite");
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -86,6 +101,8 @@ async function createSqliteDriver(file: string): Promise<Driver> {
 
 async function init(): Promise<Driver> {
   validateServices(process.env);
+  const bindings = cloudflare();
+  if (bindings) return createD1Driver(bindings.DB);
   const url = process.env.TURSO_DATABASE_URL;
   const defaultFile =
     process.env.DATABASE_FILE ||
@@ -143,7 +160,7 @@ export async function count(sql: string, args: Args = []): Promise<number> {
 
 /* ------------------------------------------------------------- Бүтэц */
 
-const SCHEMA: string[] = [
+export const SCHEMA: string[] = [
   `CREATE TABLE IF NOT EXISTS users (
      id         TEXT PRIMARY KEY,
      email      TEXT NOT NULL UNIQUE,
@@ -166,6 +183,21 @@ const SCHEMA: string[] = [
      updated_at INTEGER NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_shops_owner ON shops(owner_id)`,
+  `CREATE TABLE IF NOT EXISTS staff (
+    id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, UNIQUE(shop_id,name), UNIQUE(shop_id,id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS shifts (
+    id TEXT PRIMARY KEY, shop_id TEXT NOT NULL, staff_id TEXT NOT NULL,
+    started INTEGER NOT NULL, ended INTEGER CHECK(ended >= started),
+    FOREIGN KEY(shop_id,staff_id) REFERENCES staff(shop_id,id) ON DELETE CASCADE
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS active_shift ON shifts(staff_id) WHERE ended IS NULL`,
+  `CREATE INDEX IF NOT EXISTS shift_history ON shifts(shop_id,started)`,
+  `CREATE TABLE IF NOT EXISTS map_reviews (
+    osm TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, status TEXT NOT NULL,
+    url TEXT NOT NULL, actor TEXT NOT NULL, reviewed INTEGER NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS site_drafts (
      shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE, settings TEXT NOT NULL)`,
   `CREATE TRIGGER IF NOT EXISTS publish_site AFTER UPDATE OF settings ON shops
@@ -198,6 +230,20 @@ const SCHEMA: string[] = [
    )`,
   `CREATE INDEX IF NOT EXISTS idx_items_shop ON items(shop_id)`,
   `CREATE INDEX IF NOT EXISTS idx_items_category ON items(category_id)`,
+  `CREATE TABLE IF NOT EXISTS order_settings (
+    shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE, enabled INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS food_orders (
+    id TEXT PRIMARY KEY, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    ticket TEXT NOT NULL, destination TEXT NOT NULL, note TEXT NOT NULL, lines TEXT NOT NULL,
+    total REAL NOT NULL, currency TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new',
+    created INTEGER NOT NULL, updated INTEGER NOT NULL, UNIQUE(shop_id,ticket)
+  )`,
+  `CREATE TABLE IF NOT EXISTS food_order_rejections (
+    shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    id TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(shop_id,id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS orders_shop_time ON food_orders(shop_id,created DESC)`,
   `CREATE TABLE IF NOT EXISTS reservations (
      id         TEXT PRIMARY KEY,
      shop_id    TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
@@ -234,6 +280,20 @@ const SCHEMA: string[] = [
      created_at INTEGER NOT NULL
    )`,
   `CREATE INDEX IF NOT EXISTS idx_media_shop ON media(shop_id)`,
+  // Durable deletion claims prevent a stale editor from saving a URL after the
+  // reference check but before (or after) the object-store delete.
+  `CREATE TABLE IF NOT EXISTS media_deletions (
+    url TEXT PRIMARY KEY, media_id TEXT NOT NULL, shop_id TEXT NOT NULL, created INTEGER NOT NULL
+  )`,
+  ...["INSERT","UPDATE OF image,shop_id"].map((event,i)=>
+    `CREATE TRIGGER IF NOT EXISTS guard_deleted_item_image_${i} BEFORE ${event} ON items
+     WHEN EXISTS(SELECT 1 FROM media_deletions WHERE url=NEW.image)
+     BEGIN SELECT RAISE(ABORT,'Deleted media'); END`),
+  ...["INSERT","UPDATE OF settings"].flatMap((event,i)=>["shops","site_drafts"].map(table=>
+    `CREATE TRIGGER IF NOT EXISTS guard_deleted_${table}_image_${i} BEFORE ${event} ON ${table}
+     WHEN EXISTS(SELECT 1 FROM media_deletions d JOIN json_tree(NEW.settings) j ON j.value=d.url WHERE j.type='text')
+     BEGIN SELECT RAISE(ABORT,'Deleted media'); END`)),
+
   `CREATE TABLE IF NOT EXISTS sessions (
      token      TEXT PRIMARY KEY,
      user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -276,10 +336,33 @@ const SCHEMA: string[] = [
    BEGIN INSERT INTO subscriptions VALUES(NEW.shop_id,NEW.plan,NEW.paid_at+2592000000)
      ON CONFLICT(shop_id) DO UPDATE SET plan=NEW.plan,paid_until=max(paid_until,NEW.paid_at)+2592000000;
      UPDATE shops SET plan=NEW.plan,updated_at=NEW.paid_at WHERE id=NEW.shop_id; END`,
+  `CREATE TABLE IF NOT EXISTS google_places (
+    osm TEXT PRIMARY KEY, place TEXT NOT NULL, checked INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until_ms INTEGER NOT NULL, hits INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS idx_attempts_until ON attempts(until_ms)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)`,
+  `CREATE TABLE IF NOT EXISTS item_options (
+  item_id TEXT PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE, config TEXT NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint TEXT NOT NULL, shop_id TEXT NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL, PRIMARY KEY(endpoint,shop_id)
+)`,
+  `CREATE INDEX IF NOT EXISTS push_shop ON push_subscriptions(shop_id)`,
+  `CREATE TABLE IF NOT EXISTS payment_accounts (
+  shop_id TEXT PRIMARY KEY REFERENCES shops(id) ON DELETE CASCADE,
+  username TEXT NOT NULL, secret TEXT NOT NULL, invoice_code TEXT NOT NULL
+)`,
+  `CREATE TABLE IF NOT EXISTS order_payments (
+  order_id TEXT PRIMARY KEY REFERENCES food_orders(id) ON DELETE CASCADE, shop_id TEXT NOT NULL,
+  invoice TEXT UNIQUE NOT NULL, qr TEXT NOT NULL, links TEXT NOT NULL, amount INTEGER NOT NULL,
+  created INTEGER NOT NULL, checked INTEGER NOT NULL DEFAULT 0, payment TEXT, paid INTEGER
+)`,
+  `CREATE INDEX IF NOT EXISTS order_payments_shop ON order_payments(shop_id,created)`,
+  `CREATE TABLE IF NOT EXISTS invoice_links (
+  reference TEXT PRIMARY KEY REFERENCES invoices(reference) ON DELETE CASCADE, qr TEXT NOT NULL, links TEXT NOT NULL
+)`,
 ];
 
 /* ------------------------------------------------------------- Нууц үг */

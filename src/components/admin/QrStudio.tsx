@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Copy, Download, Loader2, Printer, QrCode } from "lucide-react";
+import { qrDestination } from "@/lib/qrLinks";
 import { useOrigin } from "@/lib/useLang";
 import { Card, ColorInput, Field, Grid, Input, Range, Select } from "./ui";
 
@@ -34,7 +35,7 @@ export default function QrStudio({
   logoUrl?: string;
 }) {
   const current = useOrigin();
-  const origin = canonical || current;
+  const origin = (canonical || current).replace(/\/+$/, "");
 
   const [target, setTarget] = useState<Target>("menu");
   const [custom, setCustom] = useState("");
@@ -51,15 +52,21 @@ export default function QrStudio({
   const [tableCount, setTableCount] = useState(8);
   const [perPage, setPerPage] = useState(4);
 
-  const [cards, setCards] = useState<Array<{ label: string; url: string; img: string }>>([]);
-  const [busy, setBusy] = useState(true);
-  const reqId = useRef(0);
+  const [selected, selectTable] = useState(0);
+  const [renderedKey, setRenderedKey] = useState("");
+  const [rendered, setCards] = useState<Array<{ label: string; url: string; img: string }>>([]);
+  const [loading, setBusy] = useState(true);
 
   const baseUrl = useMemo(() => {
-    if (target === "custom") return custom.trim();
-    return `${origin}/s/${slug}${target === "menu" ? "/menu" : ""}`;
+    if (target === "custom") return qrDestination(custom);
+    return qrDestination(`${origin}/s/${slug}${target === "menu" ? "/menu" : ""}`);
   }, [target, custom, origin, slug]);
 
+  const renderKey = JSON.stringify([baseUrl,size,margin,dark,light,tables,tableCount,logoMode,emoji,logoUrl,brandName]);
+  const busy = loading || renderKey !== renderedKey;
+  const cards = busy ? [] : rendered;
+  const index = tables ? Math.min(selected,tableCount-1) : 0;
+  const card = cards[index];
   const hasLogo = logoMode !== "none";
   const ec = hasLogo ? "H" : "M";
 
@@ -73,17 +80,18 @@ export default function QrStudio({
   /* -------------------------------------------------- QR зургуудыг үүсгэх */
 
   useEffect(() => {
-    const id = ++reqId.current;
+    let cancelled = false;
 
     const list = tables
       ? Array.from({ length: Math.min(40, Math.max(1, tableCount)) }, (_, i) => ({
           label: `Ширээ ${i + 1}`,
-          url: `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}table=${i + 1}`,
+          url: qrDestination(baseUrl,i+1),
         }))
       : [{ label: "", url: baseUrl }];
 
     const timer = setTimeout(async () => {
-      if (!baseUrl) {
+      if (!baseUrl || list.some(item=>!item.url)) {
+        setRenderedKey(renderKey);
         setCards([]);
         setBusy(false);
         return;
@@ -93,27 +101,27 @@ export default function QrStudio({
         const out: Array<{ label: string; url: string; img: string }> = [];
         for (const item of list) {
           const img = await renderQr(item.url, { px: size, margin, dark, light, ec, logo: logoFor() });
-          if (reqId.current !== id) return;
+          if (cancelled) return;
           out.push({ ...item, img });
         }
-        if (reqId.current === id) setCards(out);
+        if (!cancelled) setCards(out);
       } catch {
-        if (reqId.current === id) {
+        if (!cancelled) {
           setCards([]);
           toast.error("QR үүсгэсэнгүй. Өнгөний ялгаа болон холбоосоо шалгана уу.");
         }
       } finally {
-        if (reqId.current === id) setBusy(false);
+        if (!cancelled) { setRenderedKey(renderKey); setBusy(false); }
       }
     }, 260);
 
-    return () => clearTimeout(timer);
-  }, [baseUrl, size, margin, dark, light, ec, tables, tableCount, logoFor]);
+    return () => { clearTimeout(timer); cancelled = true; };
+  }, [baseUrl, size, margin, dark, light, ec, tables, tableCount, logoFor, renderKey]);
 
   /* -------------------------------------------------------------- Үйлдэл */
 
   const downloadPng = () => {
-    const first = cards[0];
+    const first = card;
     if (!first) return;
     const a = document.createElement("a");
     a.href = first.img;
@@ -122,14 +130,14 @@ export default function QrStudio({
   };
 
   const downloadSvg = async () => {
-    if (!cards.length) return;
-    const p = new URLSearchParams({ data: cards[0].url, size: String(size), margin: String(margin), dark, light, ec, format: "svg" });
+    if (!card) return;
+    const p = new URLSearchParams({ data: card.url, size: String(size), margin: String(margin), dark, light, ec, format: "svg" });
     const res = await fetch(`/api/qr?${p}`);
     if (!res.ok) return toast.error("Татаж чадсангүй");
     const blob = await res.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `qr-${slug}.svg`;
+    a.download = `qr-${slug}${tables ? "-"+(index+1) : ""}.svg`;
     a.click();
     URL.revokeObjectURL(a.href);
     if (hasLogo) toast.info("SVG хувилбарт голын лого ороогүй — PNG-г ашиглана уу");
@@ -167,6 +175,9 @@ export default function QrStudio({
                 />
               </Field>
             </Grid>
+            {target==="custom" && custom && !baseUrl && <p role="alert" className="mt-2 text-sm">HTTP эсвэл HTTPS холбоос оруулна уу.</p>}
+            {baseUrl && ["localhost","127.0.0.1","[::1]"].includes(new URL(baseUrl).hostname) &&
+              <p className="mt-3 text-sm text-brand">Туршилтын хаяг. Өөр утаснаас нээгдэхгүй тул хэвлэхээс өмнө нийтийн домэйноо тохируулна уу.</p>}
           </Card>
 
           <Card title="QR-ийн харагдац">
@@ -228,6 +239,7 @@ export default function QrStudio({
 
             <button
               type="button"
+              aria-pressed={tables}
               onClick={() => setTables((v) => !v)}
               className="mt-4 flex w-full items-center justify-between gap-4 rounded-xl border border-line px-4 py-3 text-left transition hover:border-brand/50"
             >
@@ -254,7 +266,7 @@ export default function QrStudio({
                     min={1}
                     max={40}
                     value={tableCount}
-                    onChange={(e) => setTableCount(Math.min(40, Math.max(1, Number(e.target.value) || 1)))}
+                    onChange={(e) => setTableCount(Math.min(40, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
                   />
                 </Field>
               ) : null}
@@ -274,12 +286,17 @@ export default function QrStudio({
         {/* ------------------------------------------------ Урьдчилан харах */}
         <div className="space-y-4 lg:sticky lg:top-24">
           <Card title="Урьдчилан харах" desc={tables ? `${cards.length} карт бэлэн` : undefined}>
+            {tables && <Field label="Татах ширээ">
+              <Select value={index} onChange={e=>selectTable(Number(e.target.value))}>
+                {Array.from({length:tableCount},(_,i)=><option key={i} value={i}>Ширээ {i+1}</option>)}
+              </Select>
+            </Field>}
             <div className="relative mx-auto max-w-[17rem]">
               {busy ? (
                 <div className="grid aspect-3/4 place-items-center rounded-2xl border border-line">
                   <Loader2 className="animate-spin muted-text" />
                 </div>
-              ) : cards[0] ? (
+              ) : card ? (
                 <QrCard
                   template={template}
                   brandName={brandName}
@@ -287,8 +304,8 @@ export default function QrStudio({
                   caption={caption}
                   primary={primary}
                   light={light}
-                  img={cards[0].img}
-                  label={cards[0].label}
+                  img={card.img}
+                  label={card.label}
                 />
               ) : (
                 <div className="grid aspect-3/4 place-items-center rounded-2xl border border-line muted-text">
@@ -296,7 +313,7 @@ export default function QrStudio({
                 </div>
               )}
             </div>
-            <p className="mt-3 break-all text-center text-xs muted-text">{baseUrl || "Холбоосоо оруулна уу"}</p>
+            <p className="mt-3 break-all text-center text-xs muted-text">{card?.url || (busy ? "QR бэлтгэж байна…" : "Холбоос болон өнгөө шалгана уу")}</p>
           </Card>
 
           <div className="grid grid-cols-2 gap-2">
@@ -316,9 +333,12 @@ export default function QrStudio({
             </button>
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(baseUrl);
-                toast.success("Холбоос хуулагдлаа");
+              disabled={!card}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(card.url);
+                  toast.success("Холбоос хуулагдлаа");
+                } catch { window.prompt("Холбоос хуулах", card.url); }
               }}
               className="btn btn-ghost col-span-2 !py-3 text-sm"
             >

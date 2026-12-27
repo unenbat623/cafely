@@ -3,19 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarCheck, ExternalLink, FileText, Images, LayoutDashboard, MapPin,
-  Palette, QrCode, Settings, UtensilsCrossed,
+  CalendarCheck, Clock, CookingPot, ExternalLink, FileText, Images, LayoutDashboard, MapPin,
+  BarChart3, CreditCard, Palette, QrCode, Settings, UtensilsCrossed,
 } from "lucide-react";
 
 const NAV = [
   { seg: "", label: "Тойм", Icon: LayoutDashboard },
   { seg: "theme", label: "Дизайн & өнгө", Icon: Palette },
   { seg: "content", label: "Агуулга", Icon: FileText },
+  { seg: "orders", label: "Хоолны захиалга", Icon: CookingPot },
+  { seg: "sales", label: "Борлуулалт", Icon: BarChart3 },
   { seg: "menu", label: "Цэс", Icon: UtensilsCrossed },
   { seg: "gallery", label: "Зургийн цомог", Icon: Images },
   { seg: "contact", label: "Холбоо & байршил", Icon: MapPin },
   { seg: "reservations", label: "Ширээний захиалга", Icon: CalendarCheck, badge: true },
+  { seg: "attendance", label: "Цаг бүртгэл", Icon: Clock },
   { seg: "qr", label: "QR код", Icon: QrCode },
+  { seg: "payments", label: "Төлбөр & багц", Icon: CreditCard },
   { seg: "settings", label: "Дэлгүүрийн тохиргоо", Icon: Settings },
 ];
 

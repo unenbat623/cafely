@@ -1,0 +1,146 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { get, run } from "../src/lib/db";
+import { directory, directoryPage } from "../src/lib/directory";
+import { listedPlaces, placeDetails } from "../src/lib/mapReviews";
+import { combine, FEATURES, KINDS, PAGE, placeId, placePath, type Cafe } from "../src/lib/places";
+import { createShop, readSettings, writeSettings } from "../src/lib/shops";
+import { regions } from "../src/lib/regions";
+
+process.env.DATABASE_FILE = ":memory:";
+delete process.env.TURSO_DATABASE_URL;
+delete process.env.VERCEL;
+process.env.SEED_DEMO = "0";
+
+const none = {q:"",region:"",kind:"",cuisine:"",feature:"",menus:false};
+
+test("the open dataset covers every province and is safe to render", () => {
+  assert(listedPlaces.length > 1500);
+  assert.equal(new Set(listedPlaces.map(c=>c.osm)).size,listedPlaces.length);
+  const web = (s?:string) => !s || /^https?:$/.test(new URL(s).protocol);
+  for (const c of listedPlaces) {
+    assert(regions.some(r=>r===c.region),c.name);
+    assert(c.lat>41 && c.lat<53 && c.lng>87 && c.lng<120,c.name);
+    assert.equal(placeId(placePath(c.osm).slice(3)),c.osm);
+    assert(c.kind && c.kind in KINDS && (c.features ?? []).every(f=>f in FEATURES));
+    assert(web(c.facebook) && web(c.website) && web(c.instagram),c.name);
+    assert((c.phone ?? []).every(p=>/^\d{8}$/.test(p)));
+    assert(!("email" in c));
+  }
+  assert.equal(regions.filter(r=>r.endsWith("аймаг") && !listedPlaces.some(c=>c.region===r)).length,0);
+  const slim = JSON.parse(readFileSync("public/places.json","utf8")) as Cafe[];
+  assert.deepEqual(slim.map(c=>c.osm),listedPlaces.map(c=>c.osm),"browser list matches the server list");
+});
+
+test("first page is small, filters agree with the browser list, branches are linked", async () => {
+  const all = await directoryPage(none);
+  assert.equal(all.first.length,PAGE);
+  assert.equal(all.total,listedPlaces.length);
+  assert(all.first.every(c=>!("phone" in c)));
+  const ub = await directoryPage({...none,region:"Улаанбаатар"});
+  const aimag = await directoryPage({...none,region:"Сүхбаатар аймаг"});
+  assert(ub.total>1000 && aimag.total>0 && aimag.first.every(c=>c.region==="Сүхбаатар аймаг"));
+  assert((await directoryPage({...none,cuisine:"Солонгос",region:"Улаанбаатар"})).total>10);
+  const chain = listedPlaces.find(c=>c.brand==="tomntoms")!;
+  const detail = await placeDetails(chain.osm);
+  assert.equal(detail!.branches.length+1,chain.branches);
+  assert.equal(await placeDetails("node/1"),undefined);
+  const twin = {...all.first[0],osm:undefined,slug:"mine"} as Cafe;
+  assert.equal(combine([twin],all.first,all.reviews).length,PAGE,"a registered shop replaces its open-data twin");
+});
+
+test("directory lists published opt-ins only and respects suspensions", async () => {
+  const initial = await directory();
+  assert(initial.length > 0);
+  assert(initial.every(c => regions.some(r => r === c.region) && c.lat && c.lng));
+  await run("INSERT INTO users(id,email,salt,hash,created_at) VALUES('a','a','','',1)");
+  const shop = await createShop({ownerId:"a",name:"Test Cafe",address:"Test",withSampleMenu:false});
+  const visible = async () => (await directory()).some(c => c.slug === shop.slug);
+  const settings = await readSettings(shop.id);
+  settings.contact.directoryDistrict = "Хан-Уул";
+  await writeSettings(shop.id,settings);
+  assert.equal(await visible(),false);
+  await run("UPDATE shops SET settings=? WHERE id=?", [JSON.stringify(settings),shop.id]);
+  assert.equal(await visible(),true);
+  await run("INSERT INTO suspended VALUES ('a')");
+  assert.equal(await visible(),false);
+  await run("DELETE FROM suspended WHERE user_id='a'");
+  await run("UPDATE shops SET status='suspended' WHERE id=?", [shop.id]);
+  assert.equal(await visible(),false);
+});
+
+import { addStaff, clockIn, clockOut, roster, historyForMonth } from "../src/lib/attendance";
+import { saveReview, isMapsLink } from "../src/lib/mapReviews";
+
+test("shifts are shop scoped, cannot overlap and use UB month boundaries", async () => {
+  await run("INSERT INTO users(id,email,salt,hash,created_at) VALUES('b','b','','',1),('c','c','','',1)");
+  const one = await createShop({ownerId:"b",name:"One",withSampleMenu:false});
+  const two = await createShop({ownerId:"c",name:"Two",withSampleMenu:false});
+  await addStaff(one.id,"Test");
+  const [staff] = await roster(one.id);
+  await clockIn(two.id,staff.id);
+  assert.equal((await roster(one.id))[0].shift,null);
+  await clockIn(one.id,staff.id);
+  await clockIn(one.id,staff.id);
+  const workers = await roster(one.id);
+  assert.equal(workers.length,1);
+  const id = workers[0].shift!;
+  assert.ok(id);
+  await clockOut(two.id,id);
+  assert.equal((await roster(one.id))[0].shift,id);
+  await run("UPDATE shifts SET started=? WHERE id=?",[Date.parse("2025-10-31T16:00:00Z"),id]);
+  await clockOut(one.id,id);
+  assert.equal((await roster(one.id))[0].shift,null);
+  assert.equal((await historyForMonth(one.id,"2025-11")).length,1);
+  assert.equal((await historyForMonth(one.id,"2025-10")).length,0);
+  assert.equal((await historyForMonth(two.id,"2025-11")).length,0);
+});
+
+test("map review requires admin, supports hiding and restoring", async () => {
+  await run("INSERT INTO users(id,email,salt,hash,created_at,role) VALUES('root','root','','',1,'admin')");
+  const id = (await directory()).find(c=>c.osm)!.osm!;
+  const lookup = async () => (await directory()).find(c=>c.osm===id);
+  assert.equal(isMapsLink("https://maps.app.goo.gl.example.com/test"),false);
+  await saveReview("a",id,"hidden","");
+  assert.ok(await lookup());
+  await saveReview("root",id,"hidden","");
+  assert.equal(await lookup(),undefined);
+  assert.equal(await placeDetails(id),undefined,"a hidden place has no page");
+  const url="https://www.google.com/maps/place/Fixture";
+  await saveReview("root",id,"matched",url);
+  assert.equal((await lookup())?.mapsUrl,url);
+  await saveReview("root",id,"pending","");
+  assert.equal((await lookup())?.mapsUrl,undefined);
+});
+
+import { monthEnd, placePhotos, sameName } from "../src/lib/googlePhotos";
+
+test("Google photos match by name and distance, store only the place id and stop at the cap", async (t) => {
+  assert(sameName("Модерн номадс","Modern Nomads Restaurant"));
+  assert(!sameName("Elim restaurant","Tansag restaurant"));
+  assert.equal(monthEnd(Date.parse("2027-01-01T05:00:00Z")),Date.parse("2027-01-01T08:00:00Z"));
+  const place = listedPlaces.find(c=>c.osm==="node/3886060466")!;
+  assert.deepEqual(await placePhotos(place,"v"),{error:"off"});
+  process.env.GOOGLE_PLACES_API_KEY="test-key"; process.env.GOOGLE_PHOTOS_MONTHLY="3";
+  const calls:string[] = []; let far = false;
+  t.mock.method(globalThis,"fetch",async (url:string)=>{
+    calls.push(url);
+    if (url.endsWith(":searchText")) return Response.json({places:[
+      {id:"wrong",displayName:{text:"Other place"},location:{latitude:place.lat,longitude:place.lng}},
+      {id:"right",displayName:{text:"220 Cafe"},location:{latitude:place.lat+(far?1:0),longitude:place.lng}}]});
+    if (url.includes("/media")) return Response.json({photoUri:"https://lh3.googleusercontent.com/x"});
+    return Response.json({photos:[1,2].map(n=>({name:"places/right/photos/"+n,googleMapsUri:"https://maps.google.com/x",authorAttributions:[{displayName:"Bat",uri:"//maps.google.com/a"}]}))});
+  });
+  try {
+    const first = await placePhotos(place,"v");
+    assert("photos" in first && first.photos.length===2 && first.photos[0].authorLink==="https://maps.google.com/a");
+    assert(calls.every(u=>!u.includes("test-key")),"the key travels in a header only");
+    assert.deepEqual({...(await get("SELECT osm,place FROM google_places"))},{osm:place.osm,place:"right"});
+    assert.deepEqual(await placePhotos(place,"v"),{error:"limit"},"monthly cap");
+    assert.equal(calls.filter(u=>u.endsWith(":searchText")).length,1,"a known place is not searched again");
+    assert.equal(calls.filter(u=>u.includes("/media")).length,2,"no photo is fetched past the cap");
+    far = true; await run("DELETE FROM google_places");
+    assert.deepEqual(await placePhotos(place,"v"),{error:"none"},"a namesake far away is rejected");
+  } finally { delete process.env.GOOGLE_PLACES_API_KEY; delete process.env.GOOGLE_PHOTOS_MONTHLY; }
+});

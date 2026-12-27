@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Plus, QrCode, Settings2, Store } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { listShopsByOwner, readSettings } from "@/lib/shops";
 import { previewProducts, countItems, countNewReservations } from "@/lib/data";
 import { planById } from "@/lib/plans";
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Миний дэлгүүрүүд" };
 
 export default async function DashboardHome() {
-  const user = await requireUser();
+  const user = await currentUser();
+  if (!user) redirect("/login");
   const shops = await listShopsByOwner(user.id);
 
   const cards = await Promise.all(
@@ -137,7 +139,7 @@ export default async function DashboardHome() {
           <h3 className="font-display font-bold">Тусламж хэрэгтэй юу?</h3>
           <p className="mt-1 text-sm muted-text">Загвар сонгох, QR хэвлэх зэрэг зааврыг нүүр хуудаснаас үзээрэй.</p>
         </div>
-        <Link href="/#how" className="btn btn-ghost !py-2.5 text-sm">
+        <Link href="/business#how" className="btn btn-ghost !py-2.5 text-sm">
           Заавар үзэх <ArrowUpRight size={15} />
         </Link>
       </section>

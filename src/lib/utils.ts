@@ -10,27 +10,7 @@ export function telHref(phone: string) {
   return "tel:" + phone.replace(/[^\d+]/g, "");
 }
 
-/** Одоо нээлттэй эсэх (сервер/клиент хоёуланд) */
-export function openState(hours: SiteSettings["hours"], now = new Date()) {
-  now = new Date(now.valueOf() + 8 * 3600_000);
-  const day = now.getUTCDay();
-  const today = hours.find((h) => h.day === day);
-  const minutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-  const toMin = (s: string) => {
-    const [h, m] = s.split(":").map(Number);
-    return (h || 0) * 60 + (m || 0);
-  };
-  if (!today || today.closed) return { open: false, today, label: "Амарч байна" };
-  const start = toMin(today.open);
-  let end = toMin(today.close);
-  if (end <= start) end += 24 * 60; // шөнө дунд давсан тохиолдол
-  const isOpen = minutes >= start && minutes < end;
-  return {
-    open: isOpen,
-    today,
-    label: isOpen ? `Нээлттэй · ${today.close} хүртэл` : `Хаалттай · ${today.open}-д нээнэ`,
-  };
-}
+export { openState } from "./hours";
 
 export function mapsSearchUrl(s: SiteSettings) {
   const { lat, lng, address } = s.contact;

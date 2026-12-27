@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, LogIn } from "lucide-react";
@@ -37,8 +38,7 @@ export default function LoginForm() {
       ) : null}
 
       <Submit />
-
-
+      <p className="text-center text-sm"><Link href="/forgot" className="text-brand hover:underline">Нууц үгээ мартсан уу?</Link></p>
     </form>
   );
 }

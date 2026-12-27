@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment } from "react";
 import type { Category, MenuItem, SiteSettings } from "@/lib/types";
 import { dict } from "@/lib/i18n";
@@ -16,12 +17,14 @@ import { About, Featured, Features, Gallery, HoursAndLocation } from "./Sections
 import { SectionHead } from "./shared";
 
 export default function HomeView({
+  ordersEnabled,
   site,
   categories,
   items,
   featured,
   slug,
 }: {
+  ordersEnabled?:boolean;
   site: SiteSettings;
   categories: Category[];
   items: MenuItem[];
@@ -42,6 +45,9 @@ export default function HomeView({
           <section id="menu" className="section-pad">
             <div className="container-x">
               <SectionHead eyebrow={t.menu} title={t.viewMenu} sub={site.brand.tagline} />
+              {ordersEnabled && <div className="mt-5 text-center">
+                <Link className="btn btn-primary" href={`/s/${slug}/menu`}>{lang==="mn"?"Хоол, ундаа захиалах":"Order food & drinks"}</Link>
+              </div>}
               <div className="mt-10">
                 <MenuList
                   categories={categories}

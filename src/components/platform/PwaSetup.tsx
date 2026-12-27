@@ -116,7 +116,7 @@ export default function PwaSetup({ label = "Cafely", scope = "/" }: { label?: st
               <strong className="text-content">«Add to Home Screen»</strong> сонгоно уу.
             </p>
           ) : (
-            <p className="mt-1 text-xs muted-text">Нүүр дэлгэцээс шууд нээгддэг, сүлжээгүй ч ажилладаг болно.</p>
+            <p className="mt-1 text-xs muted-text">Нүүр дэлгэцээс шууд нээж болно. Захиалга илгээхэд интернэт шаардлагатай.</p>
           )}
 
           {!iosHint ? (

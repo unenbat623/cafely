@@ -4,10 +4,10 @@ import { get, hashPassword, run } from "./db";
 import { digest } from "./security";
 
 // Call from a rate-limited server endpoint once a verified delivery channel exists.
-export async function issueReset(userId: string, deliver: (token: string) => Promise<void>) {
+export async function issueReset(userId: string, deliver: (token: string) => Promise<void>, ttl = 900_000) {
   const token = randomBytes(32).toString("hex");
   await run("INSERT OR REPLACE INTO password_resets(user_id,digest,expires) VALUES(?,?,?)",
-    [userId, digest(token), Date.now()+900000]);
+    [userId, digest(token), Date.now()+ttl]);
   await deliver(token);
 }
 

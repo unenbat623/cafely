@@ -1,5 +1,6 @@
 import { all, count, get, newId, run } from "./db";
 import { deleteFile, saveFile } from "./storage";
+import { parseOptions } from "./options";
 import type { Category, MediaFile, MenuItem, Reservation } from "./types";
 
 const s = (v: unknown) => String(v ?? "");
@@ -9,8 +10,9 @@ const b = (v: unknown) => Number(v ?? 0) === 1;
 type CatRow = { id: unknown; name: unknown; name_en: unknown; icon: unknown; sort: unknown; visible: unknown };
 type ItemRow = {
   id: unknown; category_id: unknown; name: unknown; name_en: unknown; description: unknown; description_en: unknown;
-  price: unknown; old_price: unknown; image: unknown; tags: unknown; featured: unknown; available: unknown; sort: unknown;
+  price: unknown; old_price: unknown; image: unknown; tags: unknown; featured: unknown; available: unknown; sort: unknown; options?: unknown;
 };
+const ITEM = "items.*, (SELECT config FROM item_options WHERE item_id = items.id) AS options";
 
 const toCategory = (r: CatRow): Category => ({
   id: s(r.id), name: s(r.name), nameEn: s(r.name_en), icon: s(r.icon), sort: n(r.sort), visible: b(r.visible),
@@ -30,6 +32,7 @@ const toItem = (r: ItemRow): MenuItem => ({
   featured: b(r.featured),
   available: b(r.available),
   sort: n(r.sort),
+  options: parseOptions(r.options),
 });
 
 function safeTags(json: string): string[] {
@@ -89,13 +92,13 @@ export async function listItems(
     where.push("category_id = ?");
     args.push(opts.categoryId);
   }
-  const sql = `SELECT * FROM items WHERE ${where.join(" AND ")} ORDER BY sort, name`;
+  const sql = `SELECT ${ITEM} FROM items WHERE ${where.join(" AND ")} ORDER BY sort, name`;
   return (await all<ItemRow>(sql, args)).map(toItem);
 }
 
 export async function listFeatured(shopId: string, limit = 6): Promise<MenuItem[]> {
   const rows = await all<ItemRow>(
-    "SELECT * FROM items WHERE shop_id = ? AND category_id IN (SELECT id FROM categories WHERE visible = 1 AND shop_id = items.shop_id) AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?",
+    `SELECT ${ITEM} FROM items WHERE shop_id = ? AND category_id IN (SELECT id FROM categories WHERE visible = 1 AND shop_id = items.shop_id) AND featured = 1 AND available = 1 ORDER BY sort LIMIT ?`,
     [shopId, limit],
   );
   return rows.map(toItem);
@@ -106,7 +109,7 @@ export async function countItems(shopId: string): Promise<number> {
 }
 
 export async function getItem(shopId: string, id: string): Promise<MenuItem | null> {
-  const row = await get<ItemRow>("SELECT * FROM items WHERE id = ? AND shop_id = ?", [id, shopId]);
+  const row = await get<ItemRow>(`SELECT ${ITEM} FROM items WHERE id = ? AND shop_id = ?`, [id, shopId]);
   return row ? toItem(row) : null;
 }
 
@@ -132,6 +135,12 @@ export async function upsertItem(shopId: string, it: MenuItem) {
         it.price, it.oldPrice, it.image, tags, it.featured ? 1 : 0, it.available ? 1 : 0, it.sort,
       ],
     );
+  }
+  if (it.options.length) {
+    await run(`INSERT INTO item_options(item_id,config) SELECT id,? FROM items WHERE id=? AND shop_id=?
+      ON CONFLICT(item_id) DO UPDATE SET config=excluded.config`, [JSON.stringify(it.options), it.id, shopId]);
+  } else {
+    await run("DELETE FROM item_options WHERE item_id IN (SELECT id FROM items WHERE id=? AND shop_id=?)", [it.id, shopId]);
   }
 }
 
@@ -237,9 +246,21 @@ export async function saveMedia(shopId: string, buffer: Buffer, ext: string, bas
 
 export async function deleteMedia(shopId: string, id: string) {
   const row = await get<{ url: unknown; pathname: unknown }>("SELECT url, pathname FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
-  if (!row) return;
-  await deleteFile(s(row.url), s(row.pathname));
+  if (!row) return false;
+  // Claim the URL and check all persisted references in one database statement.
+  // Once claimed, database triggers reject stale writes using that URL.
+  await run(`INSERT INTO media_deletions(url,media_id,shop_id,created)
+    SELECT m.url,m.id,m.shop_id,? FROM media m WHERE m.id=? AND m.shop_id=?
+    AND NOT EXISTS(SELECT 1 FROM items WHERE image=m.url)
+    AND NOT EXISTS(SELECT 1 FROM shops s JOIN json_tree(s.settings) j ON j.value=m.url WHERE j.type='text')
+    AND NOT EXISTS(SELECT 1 FROM site_drafts d JOIN json_tree(d.settings) j ON j.value=m.url WHERE j.type='text')
+    ON CONFLICT(url) DO NOTHING`,[Date.now(),id,shopId]);
+  const claim=await get("SELECT 1 FROM media_deletions WHERE url=? AND shop_id=? AND media_id=?",[s(row.url),shopId,id]);
+  if (!claim) return false;
+  // If deletion fails the claim remains and the owner can retry safely.
+  await deleteFile(s(row.url),s(row.pathname));
   await run("DELETE FROM media WHERE id = ? AND shop_id = ?", [id, shopId]);
+  return true;
 }
 
 /** Keep previews scoped to the shop and exclude hidden categories. */

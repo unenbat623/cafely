@@ -12,3 +12,15 @@
 - [ ] Complete feature gaps listed in PROGRESS.md. Verify each visible action, keyboard, reduced motion, screen readers, PWA, supported devices and INP.
 - [ ] Verify production readiness probes, alerts, log redaction, support ownership and incident procedures.
 - [ ] Obtain explicit approval before merging or deploying.
+
+## PR #3 hardening (check after fresh CI)
+- [ ] Re-run CI on the new PR head (including lost-reply and pre-write abort E2E).
+- [ ] Run hosted release:smoke on a disposable HTTPS staging origin.
+- [ ] Confirm map reviews; unverified imports must stay hidden in production.
+- [ ] Complete hosted two-owner/Blob/QR/mobile/concurrency and restore acceptance in DEPLOYMENT.md.
+- [ ] Tune order rate limits against pilot traffic; alert on repeated rejections and kitchen load.
+
+## Cloudflare release gate
+- [ ] GitHub Cloudflare job (worker build, isolated D1/R2/Images and actual Worker smoke) passes on the integrated head.
+- [ ] Identify separate staging Worker/D1/R2/Images; verify backup and restore on isolated resources.
+- [ ] Confirm live D1 migration order and existing media/tenant data, then obtain explicit deployment approval.

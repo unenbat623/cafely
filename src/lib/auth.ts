@@ -2,6 +2,7 @@ import { digest } from "./security";
 import { redirect } from "next/navigation";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { cloudflare } from "./cloudflare";
 import { all, get, hashPassword, newId, run, verifyPassword } from "./db";
 import { getShopBySlug, type Shop } from "./shops";
 
@@ -144,7 +145,8 @@ export async function allowAttempt(scope: string, subject: string) {
     return Number(row?.hits) <= limit;
   }
   const { headers } = await import("next/headers");
-  const ip = process.env.VERCEL ? (await headers()).get("x-vercel-forwarded-for") : null;
+  const ipHeader = cloudflare() ? "cf-connecting-ip" : process.env.VERCEL ? "x-vercel-forwarded-for" : null;
+  const ip = ipHeader ? (await headers()).get(ipHeader) : null;
   return await consume(ip ? "ip:" + ip : "shared", ip ? 40 : 500)
     && await consume("subject:" + normalizeEmail(subject), scope === "register" ? 4 : 10);
 }

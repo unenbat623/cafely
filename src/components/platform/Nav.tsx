@@ -6,9 +6,9 @@ import { ArrowRight, LayoutDashboard, Menu, X } from "lucide-react";
 import Logo from "./Logo";
 
 const LINKS = [
-  { href: "/#features", label: "Боломжууд" },
-  { href: "/#templates", label: "Загварууд" },
-  { href: "/#how", label: "Хэрхэн ажилладаг" },
+  { href: "/business#features", label: "Боломжууд" },
+  { href: "/business#templates", label: "Загварууд" },
+  { href: "/business#how", label: "Хэрхэн ажилладаг" },
   { href: "/pricing", label: "Үнийн санал" },
 ];
 

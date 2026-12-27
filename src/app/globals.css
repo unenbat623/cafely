@@ -521,3 +521,21 @@ button:focus-visible,
   --f-playfair: 'Playfair Display Variable', "Inter Variable";
   --f-rubik: 'Rubik Variable', "Inter Variable";
 }
+
+.coffee-example {
+  --bg: #f8f4eb;
+  --surface: #fffdf9;
+  --surface-2: #f0e8da;
+  --text: #2b211c;
+  --muted: #705f54;
+  --border: #e4d8c8;
+  --brand: #185c45;
+  --brand-fg: #fff;
+  --accent: #a34520;
+  background: var(--bg);
+  color: var(--text);
+  color-scheme: light;
+}
+.coffee-example .glass { background: #f8f4ebf2; }
+.coffee-example .card { box-shadow: 0 8px 30px #54331109; }
+.coffee-example .btn-primary { box-shadow: none; }

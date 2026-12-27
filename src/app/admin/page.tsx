@@ -1,8 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { currentUser } from "@/lib/auth";
 import { all, get, run } from "@/lib/db";
+import { issueReset } from "@/lib/recovery";
+import ResetLink from "./ResetLink";
 
 export const dynamic = "force-dynamic";
 async function administrator() {
@@ -23,6 +26,18 @@ async function changeAccess(form: FormData) {
   revalidatePath("/admin");
 }
 
+/** For owners who cannot receive email: support checks who they are, then hands over this link. */
+async function resetLink(target: string) {
+  "use server";
+  const actor = await administrator();
+  const owner = await get<{id:string}>("SELECT id FROM users WHERE id=? AND role='owner'",[z.string().min(1).max(64).parse(target)]);
+  if (!owner) return "";
+  let link = "";
+  await issueReset(owner.id, async token => { link = `${process.env.SITE_URL ?? ""}/reset#${token}`; }, 3_600_000);
+  console.log(JSON.stringify({ level: "info", event: "admin_reset_link", actor: actor.id, target: owner.id }));
+  return link;
+}
+
 export default async function Admin() {
   await administrator();
   const [summary,owners,events] = await Promise.all([
@@ -36,6 +51,7 @@ export default async function Admin() {
   ]);
   return <main className="container-x space-y-6 py-12">
     <h1 className="text-2xl font-bold">Cafely · Платформын удирдлага</h1>
+    <Link className="btn btn-ghost" href="/admin/maps">Google Maps · Байршил шалгах</Link>
     <p>{summary?.users} хэрэглэгч · {summary?.shops} дэлгүүр · {Math.ceil(Number(summary?.bytes)/1024)} KB зураг</p>
     <h2 className="font-bold">Сүүлийн 200 эзэмшигч</h2>
     {owners.map(o => <details className="card p-4" key={o.id}>
@@ -47,6 +63,7 @@ export default async function Admin() {
           {o.blocked ? "Эрх сэргээх" : "Нэвтрэх эрх болон сайтуудыг түр хаах"}
         </button>
       </form>
+      <ResetLink issue={resetLink.bind(null,o.id)}/>
     </details>)}
     <h2 className="font-bold">Эрхийн өөрчлөлт · сүүлийн 50</h2>
     {events.map(e => <p className="break-all text-sm" key={e.id}>{new Date(e.created_at).toISOString()} · {e.actor} → {e.target} · {e.action}</p>)}

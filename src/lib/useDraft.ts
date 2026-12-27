@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useCallback, useMemo, useState } from "react";
+import { useEffect, useCallback, useMemo, useState, useSyncExternalStore } from "react";
+
+const subscribe = () => () => {};
 
 /** Формын түр төлөв — mutate маягаар засаад immutable-аар хадгална */
 export function useDraft<T>(initial: T) {
+  // Keep inputs disabled while the server-rendered form has no change handlers.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [draft, setDraft] = useState<T>(() => structuredClone(initial));
   const [saved, setSaved] = useState<T>(() => structuredClone(initial));
 
@@ -30,5 +34,5 @@ export function useDraft<T>(initial: T) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  return { draft, setDraft, update, dirty, commit, reset };
+  return { ready, draft, setDraft, update, dirty, commit, reset };
 }
