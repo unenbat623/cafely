@@ -28,7 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     icons: {
       icon: s.brand.logo || `/s/${slug}/app-icon`,
-      apple: `/s/${slug}/app-icon`,
+      // iPhone does not accept the SVG made by app-icon.
+      apple: s.brand.logo || "/apple-touch-icon.png",
     },
     manifest: `/s/${slug}/manifest`,
     appleWebApp: {

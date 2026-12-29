@@ -1,5 +1,5 @@
 /* Cafely — хөнгөн service worker: сүлжээгүй үед ч цэс нээгдэнэ */
-const VERSION = "cafely-v4";
+const VERSION = "xcafely-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
@@ -26,6 +26,12 @@ function isStatic(url) {
 /** Нэвтэрсэн хэрэглэгчийн хуудсыг кэшлэхгүй — хувийн мэдээлэл, хуучирсан төлөв */
 function isPrivate(url) {
   return !/^\/s\/[a-z0-9-]+(?:\/menu)?$/.test(url.pathname);
+}
+
+/** Cloudflare /offline.html-г /offline руу чиглүүлдэг, redirect хариуг хөтөч хуудас болгож нээдэггүй тул агуулгыг нь хуулна */
+async function offlinePage() {
+  const saved = await caches.match(OFFLINE_URL);
+  return saved ? new Response(saved.body, { headers: { "Content-Type": "text/html; charset=utf-8" } }) : Response.error();
 }
 
 self.addEventListener("fetch", (event) => {
@@ -67,8 +73,8 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(() =>
           priv
-            ? caches.match(OFFLINE_URL)
-            : caches.match(req).then((hit) => hit || caches.match(OFFLINE_URL)),
+            ? offlinePage()
+            : caches.match(req).then((hit) => hit || offlinePage()),
         ),
     );
   }
