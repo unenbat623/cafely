@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   description:
     "Ресторан, кофе шопууд минутын дотор өөрийн вэб сайт, QR цэстэй болно. 12 бэлэн дизайн, өөрийн өнгө, фонт, Google Maps, ширээний захиалга.",
   keywords: "ресторан вэб сайт, кофе шоп сайт, QR цэс, menu, Монгол, дэлгүүр үүсгэх",
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Cafely", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   openGraph: {
