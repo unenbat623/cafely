@@ -4,9 +4,10 @@ import { readFileSync } from "node:fs";
 import { get, run } from "../src/lib/db";
 import { directory, directoryPage } from "../src/lib/directory";
 import { listedPlaces, placeDetails } from "../src/lib/mapReviews";
-import { combine, FEATURES, KINDS, PAGE, placeId, placePath, type Cafe } from "../src/lib/places";
+import { cafeHours, combine, FEATURES, KINDS, PAGE, placeId, placePath, readFilters, type Cafe } from "../src/lib/places";
 import { createShop, readSettings, writeSettings } from "../src/lib/shops";
 import { regions } from "../src/lib/regions";
+import { openState, parseOpening } from "../src/lib/hours";
 
 process.env.DATABASE_FILE = ":memory:";
 delete process.env.TURSO_DATABASE_URL;
@@ -31,6 +32,29 @@ test("the open dataset covers every province and is safe to render", () => {
   assert.equal(regions.filter(r=>r.endsWith("аймаг") && !listedPlaces.some(c=>c.region===r)).length,0);
   const slim = JSON.parse(readFileSync("public/places.json","utf8")) as Cafe[];
   assert.deepEqual(slim.map(c=>c.osm),listedPlaces.map(c=>c.osm),"browser list matches the server list");
+});
+
+test("open-data hours become an open or closed state in Ulaanbaatar time", () => {
+  const at = (text:string, utc:string) => openState(parseOpening(text)!,new Date(utc)).open;
+  // 2026-12-28 is a Monday; Ulaanbaatar is UTC+8.
+  assert.equal(at("Да-Ба 09:00-18:00","2026-12-28T01:00Z"),true);
+  assert.equal(at("Да-Ба 09:00-18:00","2026-12-28T10:00Z"),false);
+  assert.equal(at("Да-Ба 09:00-18:00; Бя-Ня 10:00-24:00","2026-12-27T15:59Z"),true);
+  assert.equal(at("Да-Бя 10:00-04:00","2026-12-28T19:00Z"),true,"Tuesday 03:00 belongs to Monday night");
+  assert.equal(at("Да-Бя 11:00-20:00; Ня амарна","2026-12-27T05:00Z"),false);
+  assert.equal(at("24 цаг","2026-12-27T20:00Z"),true);
+  assert.equal(parseOpening("Да-Ня 09:00-12:00"),undefined,"noon closing is usually a mistyped midnight");
+  assert.equal(parseOpening("Ня-Пү 23:00-11:00"),undefined,"swapped opening and closing time");
+  assert.equal(parseOpening("хааяа"),undefined);
+  const known = listedPlaces.filter(c=>c.opening);
+  assert(known.filter(c=>cafeHours(c)).length > known.length*.9);
+});
+
+test("filters come only from known values in the address", () => {
+  const read = (query:string) => readFilters(new URLSearchParams(query));
+  assert.deepEqual(read(""),{...none,open:false});
+  assert.deepEqual(read("kind=coffee&district=Хан-Уул&open=1&feature=wifi"),{...none,kind:"coffee",region:"Хан-Уул",feature:"wifi",open:true});
+  assert.deepEqual(read("kind=toString&district=x&feature=__proto__"),{...none,open:false});
 });
 
 test("first page is small, filters agree with the browser list, branches are linked", async () => {

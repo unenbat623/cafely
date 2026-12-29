@@ -1,5 +1,6 @@
 import { searchIndex, matchesSearch } from "./search";
-import { inRegion } from "./regions";
+import { CAPITAL, inRegion, regions } from "./regions";
+import { parseOpening } from "./hours";
 import type { Hours } from "./types";
 
 /** Shared by the server and the browser: keep database and dataset imports out of here. */
@@ -18,16 +19,29 @@ export type Cafe = {
   osm?:string; mapsUrl?:string; kind?:Kind; cuisine?:string[]; features?:Feature[];
   /** How many places in the country share this name, including this one. */
   branches?:number; facebook?:number; approx?:number;
+  /** Opening hours as written in OpenStreetMap, unconfirmed. */
+  opening?:string;
 };
 export type PlaceDetails = Omit<Cafe,"facebook"|"approx"> & {
   osm:string; phone?:string[]; facebook?:string; instagram?:string; website?:string;
-  opening?:string; branch?:string; brand?:string; approx?:boolean;
+  branch?:string; brand?:string; approx?:boolean;
 };
 export type Reviews = {hidden:string[]; matched:Record<string,string>};
 export type Filters = {q:string; region:string; kind:string; cuisine:string; feature:string; menus:boolean};
 
+/** The address holds every filter, so links, reload and the back button restore the same results. */
+export function readFilters(params:{get(key:string):string|null}):Filters & {open:boolean} {
+  const text = (key:string, max:number) => (params.get(key) ?? "").slice(0,max);
+  const known = (key:string, list:object) => Object.hasOwn(list,text(key,20)) ? text(key,20) : "";
+  return {q:text("q",120), region:[CAPITAL,...regions].find(r=>r===params.get("district")) ?? "",
+    kind:known("kind",KINDS), feature:known("feature",FEATURES), cuisine:text("cuisine",40),
+    menus:params.get("menu")==="1", open:params.get("open")==="1"};
+}
+
 export const PAGE = 12;
 export const cafeId = (c:Cafe) => c.osm || "shop/"+c.slug;
+/** An owner's confirmed hours win over the ones in the open data. */
+export const cafeHours = (c:Pick<Cafe,"hours"|"opening">) => c.hours ?? (c.opening ? parseOpening(c.opening) : undefined);
 export const placePath = (id:string) => "/p/"+id.replace("/","-");
 export const placeId = (param:string) => param.replace("-","/");
 
