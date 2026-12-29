@@ -189,3 +189,15 @@ test("logos, menus and photos come only from the dataset", async (t) => {
   assert.equal((await ask("node/1","logo")).status,404);
   assert.equal((await ask(place.osm,"other")).status,404);
 });
+
+test("a picture is still shown when another visitor is saving the same one", async t=>{
+  t.mock.method(globalThis,"fetch",async ()=>new Response("x",{headers:{"content-type":"image/png"}}));
+  t.mock.method(console,"warn",()=>{});
+  globalThis.__cafelyBindings = {
+    MEDIA:{get:async()=>null, put:async()=>{ throw Error("Reduce your concurrent request rate for the same object"); }},
+    IMAGES:{input:()=>({transform:()=>({output:async()=>({response:()=>new Response("small")})})})},
+  } as unknown as typeof globalThis.__cafelyBindings;
+  t.after(()=>{ globalThis.__cafelyBindings = undefined; });
+  const {placeImage} = await import("../src/lib/placeImages");
+  assert.equal((await placeImage("logo","1")).type,"image/webp");
+});
