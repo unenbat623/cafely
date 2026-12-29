@@ -6,6 +6,7 @@
 Sources: OpenStreetMap through Overpass (ODbL) and Overture Maps places
 (CDLA-Permissive-2.0 / Apache-2.0). Google Maps content is never copied: its terms
 forbid storing it. Delete the cache folder to download fresh data.
+Run scripts/media.mjs afterwards for logos, menus and photos.
 Writes src/lib/places.json (everything) and public/places.json (search list).
 """
 import collections, json, math, pathlib, re, sys, unicodedata, urllib.parse, urllib.request
@@ -114,6 +115,9 @@ DAY = {"Mo": "Да", "Tu": "Мя", "We": "Лх", "Th": "Пү", "Fr": "Ба", "Sa
 def hours(value):
     value = (value or "").strip()
     if value == "24/7": return "24 цаг"
+    value = re.sub(r"\s*-\s*(?=\d)", "-", value)                      # 11:00 - 24:00
+    value = re.sub(r"(?<!\d)(\d:\d\d)", r"0\1", value)              # 8:00
+    value = re.sub(r"(:\d\d) (?=(?:Mo|Tu|We|Th|Fr|Sa|Su))", r"\1; ", value)  # rules without a separator
     if not re.fullmatch(r"(?:(?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:[-,] ?)?)+ (?:\d\d:\d\d-\d\d:\d\d|off)(?:[;,] ?|$))+|\d\d:\d\d-\d\d:\d\d", value): return None
     return re.sub("|".join(DAY), lambda m: DAY[m[0]], value).replace("off", "амарна")
 
@@ -238,7 +242,7 @@ merged.sort(key=lambda c: (-score(c), c["name"].lower(), c["osm"]))
 rows = [{k: v for k, v in c.items() if v or k in ("address", "alias")} for c in merged]
 write = lambda path, data: (root / path).write_text("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in data) + "\n]\n")
 write("src/lib/places.json", rows)
-slim = ("name", "alias", "region", "lat", "lng", "osm", "address", "kind", "cuisine", "features", "branches", "facebook", "approx")
+slim = ("name", "alias", "region", "lat", "lng", "osm", "address", "kind", "cuisine", "features", "branches", "facebook", "approx", "opening")
 write("public/places.json", [{k: (1 if k in ("facebook", "approx") else v) for k, v in r.items() if k in slim and v} for r in rows])
 print("osm", n_osm, "overture", len(extra), "merged away", dupes, "total", len(rows))
 print(collections.Counter(c["region"] for c in merged).most_common()); print(collections.Counter(c["kind"] for c in merged))

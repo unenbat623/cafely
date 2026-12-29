@@ -42,6 +42,7 @@ jobs:
       - run: npm run cf:build
       - run: npm run cf:check
       - run: npm run cf:smoke
+      - run: npm run cf:recovery
   secrets:
     runs-on: ubuntu-latest
     steps:

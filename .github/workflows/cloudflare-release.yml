@@ -1,0 +1,172 @@
+name: Cafely Cloudflare release
+run-name: Cafely Cloudflare release • ${{ inputs.production && 'staging + production (Wire disabled)' || 'staging only' }}
+on:
+  workflow_run:
+    workflows: ["Cafely verification"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Reviewed full commit SHA (empty = current main)"
+        type: string
+        required: false
+        default: ""
+      provision_staging:
+        description: "Authorize creation of isolated staging Worker, D1 & R2 (check Cloudflare quotas first)"
+        type: boolean
+        required: true
+        default: false
+      production:
+        description: "After hosted staging passes, deploy exact main SHA to production with Wire disabled"
+        type: boolean
+        required: true
+        default: false
+      production_confirmation:
+        description: "Production only: DEPLOY CAFELY WITH WIRE DISABLED (confirm Git auto-deploy is disabled)"
+        type: string
+        required: false
+        default: ""
+      backup_reference:
+        description: "Production only: verified matched D1/R2 backup reference (not a secret)"
+        type: string
+        required: false
+        default: ""
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: cafely-cloudflare-release
+  cancel-in-progress: false
+env:
+  WRANGLER_SEND_METRICS: 'false'
+jobs:
+  gate:
+    # Automatic staging is opt-in, and only follows trusted main push CI.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (vars.CAFELY_AUTO_STAGE == 'true' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - name: Validate exact revision, release scope and previous CI
+        id: gate
+        env:
+          REVISION: ${{ inputs.revision || github.event.workflow_run.head_sha || github.sha }}
+          PRODUCTION: ${{ inputs.production }}
+          CONFIRMATION: ${{ inputs.production_confirmation }}
+          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
+          GH_AUTH: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            test "$REVISION" = "$GITHUB_SHA"
+          fi
+          if [[ "$PRODUCTION" == true ]]; then
+            test "$REVISION" = "$GITHUB_SHA"
+            test "$CONFIRMATION" = "DEPLOY CAFELY WITH WIRE DISABLED"
+            [[ "$BACKUP_REFERENCE" =~ ^[a-zA-Z0-9_.:/-]{6,150}$ ]]
+          fi
+          response=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $GH_AUTH" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$REVISION&status=success&per_page=30")
+          jq -e --arg sha "$REVISION" '.workflow_runs | any(.head_sha == $sha and .conclusion == "success")' <<< "$response"
+          echo "sha=$REVISION" >> "$GITHUB_OUTPUT"
+  build:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # Candidate code never receives a Cloudflare credential.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run cf:build
+      - run: npm run cf:check
+      - run: npm run cf:smoke
+      - name: Package the exact validated release
+        env:
+          RELEASE_SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          node -e 'require("fs").writeFileSync("release-manifest.json",JSON.stringify({sha:process.env.RELEASE_SHA}))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cafely-release-${{ needs.gate.outputs.sha }}
+          path: |
+            dist/
+            migrations/
+            release-manifest.json
+          include-hidden-files: true
+          retention-days: 2
+          if-no-files-found: error
+  staging:
+    needs: [gate, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: cafely-release-${{ needs.gate.outputs.sha }}
+          path: release
+      - name: Migrate, deploy and smoke isolated staging
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_TOKEN }}
+          RELEASE_TARGET: staging
+          RELEASE_SHA: ${{ needs.gate.outputs.sha }}
+          PROVISION_STAGING: ${{ inputs.provision_staging }}
+        run: node scripts/cloudflare-release.mjs
+  production:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.production && github.ref == 'refs/heads/main' }}
+    needs: [gate, build, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: cafely-release-${{ needs.gate.outputs.sha }}
+          path: release
+      - name: Migrate and deploy exact main build with Wire flags off
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PRODUCTION_TOKEN }}
+          RELEASE_TARGET: production
+          RELEASE_SHA: ${{ needs.gate.outputs.sha }}
+          STAGING_PASSED: "true"
+          PRODUCTION_CONFIRMATION: ${{ inputs.production_confirmation }}
+          BACKUP_REFERENCE: ${{ inputs.backup_reference }}
+        run: node scripts/cloudflare-release.mjs

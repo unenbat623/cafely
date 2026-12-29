@@ -10,11 +10,17 @@ migration/deploy from CI or against the configured live bindings as a test.
 - `npm run cf:build` builds the Worker.
 - `npm run cf:check` applies the versioned D1 migrations inside an ephemeral
   local emulator, checks schema parity and existing data, exercises orders and
-  the R2/Images media lifecycle.
+  the R2/Images media lifecycle, and 10/50/100 concurrent order writes.
 - `npm run cf:smoke` uses the built Worker with synthetic local bindings,
   covering health, public pages, QR, robots/sitemap, anonymous access and R2.
+- `npm run cf:recovery` exercises Wrangler local D1 export/import between two
+  independently persisted synthetic databases and R2 inventories. It verifies
+  application rows, schema objects, foreign keys, reservation history, R2 bytes
+  and metadata, and deletion/tenant guards. The test uses disposable local paths
+  and never loads the live config; it is not a hosted restore or a backup job.
 - `0001_schema.sql` is the historical baseline; apply
-  `0002_pr3_hardening.sql` before serving the integrated build. Do not edit
+  `0002_pr3_hardening.sql`, `0003_pilot.sql` and `0004_google_places.sql`
+  in order before serving the current pilot build. Do not edit
   applied migrations or redeploy an older writer that bypasses deletion guards.
 - Use a separate staging Worker, D1 database and R2 bucket. Back up the live D1
   database and matched R2 objects; verify row counts, media hashes, schema,
