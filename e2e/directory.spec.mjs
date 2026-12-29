@@ -52,7 +52,7 @@ test("a place page shows the map, branches and photos on request", async ({page}
 
 test("filters survive the back button, and the map and random pick show a place", async ({page})=>{
   // Map pictures stay out of the test run; the dots are ours.
-  await page.route(/tile\.openstreetmap\.org/, route=>route.abort());
+  await page.route(/tile\.openstreetmap\.org|openfreemap\.org/, route=>route.abort());
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.getByRole("searchbox").pressSequentially("pizza");

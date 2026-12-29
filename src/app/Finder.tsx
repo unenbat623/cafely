@@ -113,6 +113,7 @@ export default function Finder({ shops, reviews, first, total }: {
   const filtered = !!(q || kind || cuisine || feature || menus || region || savedOnly || open);
   const partial = !places && !failed;
   // Until the full list arrives only the server's own count is right, and only for the filters it was given.
+  const timed = useMemo(()=>open ? indexed.filter(({c})=>cafeHours(c)).length : 0,[indexed,open]);
   const count = !partial ? matches.length : params.toString()===served && q===urlQ && !savedOnly && !open ? total : null;
   const current = matches.find(row=>row.id===selected);
 
@@ -212,7 +213,7 @@ export default function Finder({ shops, reviews, first, total }: {
       {filtered && <button onClick={reset} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand"><X size={16}/>Шүүлт арилгах</button>}
       <p role="status" className="muted-text">{message}</p>
     </div>
-    {open && <p className="mt-1 text-sm muted-text">Ажиллах цаг нь бүртгэлтэй газрууд л харагдана. Цаг өөрчлөгдсөн байж болзошгүй.</p>}
+    {open && <p className="mt-1 text-sm muted-text">Ажиллах цаг нь бүртгэлтэй {timed.toLocaleString("en-US")} газраас одоо нээлттэйг нь харуулж байна. Бусдынх нь цагийг газрын хуудаснаас шалгаарай.</p>}
     {failed && <p role="alert" className="mt-2 text-sm">Бүрэн жагсаалтыг ачаалж чадсангүй. <button className="underline" onClick={()=>retry(attempt+1)}>Дахин ачаалах</button></p>}
 
     {onMap ? <div className="relative isolate mt-3 h-[min(62svh,680px)] min-h-96 overflow-hidden rounded-2xl border border-line">

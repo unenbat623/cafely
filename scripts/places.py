@@ -114,6 +114,9 @@ DAY = {"Mo": "Да", "Tu": "Мя", "We": "Лх", "Th": "Пү", "Fr": "Ба", "Sa
 def hours(value):
     value = (value or "").strip()
     if value == "24/7": return "24 цаг"
+    value = re.sub(r"\s*-\s*(?=\d)", "-", value)                      # 11:00 - 24:00
+    value = re.sub(r"(?<!\d)(\d:\d\d)", r"0\1", value)              # 8:00
+    value = re.sub(r"(:\d\d) (?=(?:Mo|Tu|We|Th|Fr|Sa|Su))", r"\1; ", value)  # rules without a separator
     if not re.fullmatch(r"(?:(?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:[-,] ?)?)+ (?:\d\d:\d\d-\d\d:\d\d|off)(?:[;,] ?|$))+|\d\d:\d\d-\d\d:\d\d", value): return None
     return re.sub("|".join(DAY), lambda m: DAY[m[0]], value).replace("off", "амарна")
 

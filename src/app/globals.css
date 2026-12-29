@@ -579,5 +579,6 @@ div.leaflet-container .leaflet-control-zoom a[role] { width: 44px; height: 44px;
 div.leaflet-container .leaflet-control-attribution { background: var(--surface); color: var(--muted); font-size: 0.75rem; }
 div.leaflet-container .leaflet-control-attribution a { color: inherit; text-decoration: underline; }
 @media (prefers-color-scheme: dark) {
+  .leaflet-gl-layer { filter: brightness(1.8); }
   .map-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.45); }
 }

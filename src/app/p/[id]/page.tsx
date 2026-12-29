@@ -40,7 +40,8 @@ export default async function PlacePage({params}:Props) {
         <h1 className="mt-1 font-display text-3xl font-bold wrap-anywhere sm:text-5xl">{c.name}</h1></div></div>
     {c.branch && <p className="mt-2">{c.branch}</p>}
     <p className="mt-3 wrap-anywhere muted-text">{c.address || "Хаяг бүртгэгдээгүй. Газрын зургаас харна уу."}</p>
-    {hours && <div className="mt-3"><OpenStatus hours={hours}/></div>}
+    <div className="mt-3">{hours ? <OpenStatus hours={hours}/> : <p className="flex items-start gap-2 text-sm muted-text"><Clock size={16} className="mt-0.5 shrink-0"/>
+      <span>Ажиллах цаг нь тодорхойгүй. {!!c.phone?.length && "Утсаар лавлах эсвэл "}<a className="underline" href={mapsLink(c)} target="_blank" rel="noopener noreferrer">Google Maps дээрээс шалгаарай</a>.</span></p>}</div>
     <div className="mt-6 flex flex-wrap gap-3">
       <a className="btn btn-gradient" href={mapsLink(c)} target="_blank" rel="noopener noreferrer"><Navigation size={16}/>Google Maps</a>
       {c.phone?.map(p=><a key={p} className="btn btn-ghost" href={"tel:+976"+p}><Phone size={16}/>{p.slice(0,4)+"-"+p.slice(4)}</a>)}
@@ -58,9 +59,9 @@ export default async function PlacePage({params}:Props) {
         {c.facebook && <FacebookPage url={c.facebook} name={c.name}/>}
       </div>
       <div className="grid min-w-0 gap-6">
-        {!!(c.opening || c.cuisine?.length || c.features?.length) && <section className="card p-5">
+        {!!(hours || c.cuisine?.length || c.features?.length) && <section className="card p-5">
           <h2 className="text-xl font-bold">Онцлог</h2>
-          {c.opening && <p className="mt-3 flex gap-2 text-sm"><Clock size={16} className="shrink-0"/>{c.opening}</p>}
+          {hours && c.opening && <p className="mt-3 flex gap-2 text-sm"><Clock size={16} className="shrink-0"/>{c.opening}</p>}
           <ul className="mt-3 flex flex-wrap gap-2 text-sm">
             {[...(c.cuisine ?? []),...(c.features ?? []).map(f=>FEATURES[f])].map(x=><li key={x} className="rounded-full border border-line px-3 py-1">{x}</li>)}
           </ul>

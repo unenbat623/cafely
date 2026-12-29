@@ -1,6 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import type { CircleMarker, LayerGroup, Map as LeafletMap } from "leaflet";
 import { useEffect, useRef, useState } from "react";
 import { cafeId, type Cafe } from "@/lib/places";
@@ -12,6 +13,28 @@ type Props = {
   /** A long list from the whole country opens on the capital, where most places are. */
   national:boolean;
 };
+/** OpenFreeMap has no visit limit and allows commercial use; OpenStreetMap's own small server only stands in when it fails. */
+async function background(L:Leaflet, map:LeafletMap, live:()=>boolean) {
+  const spare = () => { if (live()) L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,className:"map-tiles",
+    attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}).addTo(map); };
+  if (!document.createElement("canvas").getContext("webgl2")) return spare();
+  try {
+    const {maplibreGL} = await import("@maplibre/maplibre-gl-leaflet");
+    if (!live()) return;
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    const drawn = maplibreGL({style:"https://tiles.openfreemap.org/styles/"+(dark ? "dark" : "bright"),attributionControl:{customAttribution:
+      '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>'}}).addTo(map);
+    const gl = drawn.getMaplibreMap();
+    // Names in Mongolian only, and no other businesses' icons between our dots.
+    gl.once("style.load",()=>{ for (const l of gl.getStyle().layers) {
+      if (l.id.startsWith("poi")) gl.setLayoutProperty(l.id,"visibility","none");
+      else if (JSON.stringify(l.layout ?? {}).includes('"name:latin"')) gl.setLayoutProperty(l.id,"text-field",["coalesce",["get","name:mn"],["get","name"]]);
+    } });
+    let failed = false;
+    // Only a style that never arrived leaves the map empty; single missing tiles do not.
+    gl.on("error",()=>{ if (failed || gl.getStyle()) return; failed = true; setTimeout(()=>{ if (live()) { drawn.remove(); spare(); } }); });
+  } catch { spare(); }
+}
 const UB:[number,number] = [47.9175,106.917];
 const radius = (zoom:number) => zoom<11 ? 4 : zoom<14 ? 5.5 : zoom<16 ? 7 : 9;
 
@@ -27,13 +50,11 @@ export default function PlaceMap({cafes,selected,onSelect,origin,national}:Props
       if (!live || !box.current) return;
       const L = (module.default ?? module) as Leaflet;
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      map = L.map(box.current,{preferCanvas:true,renderer:L.canvas({tolerance:8}),minZoom:4,zoomControl:false,
+      map = L.map(box.current,{preferCanvas:true,renderer:L.canvas({tolerance:8}),minZoom:4,maxZoom:19,zoomControl:false,
         zoomAnimation:!still,fadeAnimation:!still}).setView(UB,13);
       L.control.zoom({position:"topright",zoomInTitle:"Томруулах",zoomOutTitle:"Жижигрүүлэх"}).addTo(map);
       map.attributionControl.setPrefix(false);
-      // shortcut: OpenStreetMap's shared tile server suits light traffic only; use a paid tile service once visits grow.
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,className:"map-tiles",
-        attribution:'<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}).addTo(map);
+      void background(L,map,()=>live);
       start({L,map,layer:L.layerGroup().addTo(map)});
     },()=>{ if (live) fail(true); });
     return ()=>{ live = false; map?.remove(); };
@@ -73,7 +94,13 @@ export default function PlaceMap({cafes,selected,onSelect,origin,national}:Props
     const at = ready && dots.current.get(selected)?.getLatLng();
     if (!ready || !at) return;
     const ring = ready.L.circleMarker(at,{radius:15,weight:4,color:getComputedStyle(document.documentElement).getPropertyValue("--text"),fill:false,interactive:false}).addTo(ready.map);
-    if (!ready.map.getBounds().pad(-.2).contains(at)) ready.map.setView(at,Math.max(ready.map.getZoom(),15));
+    // The place card covers the lower half, so the chosen dot belongs in the upper part.
+    const {map} = ready, size = map.getSize(), dot = map.latLngToContainerPoint(at);
+    const seen = dot.x>size.x*.1 && dot.x<size.x*.85 && dot.y>size.y*.1 && dot.y<size.y*.4;
+    if (!seen) {
+      const zoom = map.getBounds().contains(at) ? map.getZoom() : Math.max(map.getZoom(),15);
+      map.setView(map.unproject(map.project(at,zoom).add([0,size.y*.25]),zoom),zoom);
+    }
     return ()=>{ ring.remove(); };
   },[ready,selected,cafes]);
 
