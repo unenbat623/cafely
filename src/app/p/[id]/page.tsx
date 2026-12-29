@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Clock, Globe, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock, Globe, Navigation, Phone } from "lucide-react";
 import Logo from "@/components/platform/Logo";
 import FacebookPage from "@/components/platform/FacebookPage";
+import KindTile, { kindColor } from "@/components/platform/KindTile";
+import OpenStatus from "@/components/platform/OpenStatus";
 import GooglePhotos from "@/components/platform/GooglePhotos";
 import { photosReady } from "@/lib/googlePhotos";
 import { placeDetails } from "@/lib/mapReviews";
-import { FEATURES, KINDS, mapsLink, placeId, placePath } from "@/lib/places";
+import { cafeHours, FEATURES, KINDS, mapsLink, placeId, placePath } from "@/lib/places";
 import { isCapital } from "@/lib/regions";
 
 type Props = {params:Promise<{id:string}>};
@@ -27,22 +29,26 @@ export const dynamic = "force-dynamic";
 export default async function PlacePage({params}:Props) {
   const found = await placeDetails(placeId((await params).id));
   if (!found) notFound();
-  const {place:c,branches,nearby} = found;
+  const {place:c,branches,nearby} = found, hours = cafeHours(c);
   // Pin by coordinate: a name Google does not know would leave the map empty.
   const map = "https://www.google.com/maps?"+new URLSearchParams({q:c.lat+","+c.lng,z:"17",hl:"mn",output:"embed"});
   return <main className="container-x pb-20">
     <header className="flex items-center justify-between gap-3 py-5"><Logo/><Link href="/" className="text-sm font-semibold text-brand">← Лавлах</Link></header>
-    <p className="flex items-center gap-2 text-sm font-semibold text-brand"><MapPin size={16}/>{c.kind && KINDS[c.kind]+" · "}{where(c.region)}</p>
-    <h1 className="mt-3 font-display text-3xl font-bold wrap-anywhere sm:text-5xl">{c.name}</h1>
+    <section style={{"--wash":kindColor(c.kind)} as React.CSSProperties} className="place-wash rounded-3xl border border-line bg-surface p-5 sm:p-8">
+    <div className="flex items-center gap-4"><KindTile kind={c.kind} large/>
+      <div className="min-w-0"><p className="text-sm font-semibold muted-text">{c.kind && <span style={{color:kindColor(c.kind)}}>{KINDS[c.kind]} · </span>}{where(c.region)}</p>
+        <h1 className="mt-1 font-display text-3xl font-bold wrap-anywhere sm:text-5xl">{c.name}</h1></div></div>
     {c.branch && <p className="mt-2">{c.branch}</p>}
     <p className="mt-3 wrap-anywhere muted-text">{c.address || "Хаяг бүртгэгдээгүй. Газрын зургаас харна уу."}</p>
+    {hours && <div className="mt-3"><OpenStatus hours={hours}/></div>}
     <div className="mt-6 flex flex-wrap gap-3">
       <a className="btn btn-gradient" href={mapsLink(c)} target="_blank" rel="noopener noreferrer"><Navigation size={16}/>Google Maps</a>
       {c.phone?.map(p=><a key={p} className="btn btn-ghost" href={"tel:+976"+p}><Phone size={16}/>{p.slice(0,4)+"-"+p.slice(4)}</a>)}
       {c.website && <a className="btn btn-ghost" href={c.website} target="_blank" rel="noopener noreferrer"><Globe size={16}/>Вэб сайт</a>}
       {c.instagram && <a className="btn btn-ghost" href={c.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
     </div>
-    <div className="mt-8 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+    </section>
+    <div className="mt-6 grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
       <div className="grid min-w-0 gap-6">
         <section className="card overflow-hidden">
           {!c.approx && <iframe src={map} title={c.name+" · Google Maps"} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-96 w-full border-0"/>}
