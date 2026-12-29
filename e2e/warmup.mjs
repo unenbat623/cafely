@@ -3,11 +3,11 @@
 // all routes once, before any test opens a browser page.
 export default async function warmup(config) {
   const base = config.projects[0]?.use?.baseURL ?? "http://127.0.0.1:3191";
-  const shop = ["", "/theme", "/content", "/orders", "/menu", "/gallery", "/contact", "/reservations", "/attendance", "/qr", "/settings"];
+  const shop = ["", "/theme", "/content", "/orders", "/menu", "/gallery", "/contact", "/reservations", "/attendance", "/qr", "/settings", "/sales", "/payments"];
   const routes = [
     "/", "/business", "/example", "/pricing", "/robots.txt", "/sitemap.xml", "/register", "/login", "/admin", "/admin/maps",
     "/dashboard", "/dashboard/new", "/dashboard/account", ...shop.map(p => "/dashboard/warmup" + p),
-    "/s/warmup", "/s/warmup/menu", "/s/warmup/menu/order/00000000-0000-4000-8000-000000000000",
+    "/p/node-3886158498", "/s/warmup", "/s/warmup/menu", "/s/warmup/menu/order/00000000-0000-4000-8000-000000000000",
   ];
   for (const route of routes) await fetch(base + route, { redirect: "manual" }).catch(() => {});
 }

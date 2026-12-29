@@ -21,10 +21,12 @@ export type Cafe = {
   branches?:number; facebook?:number; approx?:number;
   /** Opening hours as written in OpenStreetMap, unconfirmed. */
   opening?:string;
+  /** Pictures and menu on the place's own pages, from scripts/media.mjs. The browser list only knows that a picture exists. */
+  logo?:number; photo?:number; menu?:string;
 };
-export type PlaceDetails = Omit<Cafe,"facebook"|"approx"> & {
+export type PlaceDetails = Omit<Cafe,"facebook"|"approx"|"logo"|"photo"> & {
   osm:string; phone?:string[]; facebook?:string; instagram?:string; website?:string;
-  branch?:string; brand?:string; approx?:boolean;
+  branch?:string; brand?:string; approx?:boolean; logo?:string; photo?:string;
 };
 export type Reviews = {hidden:string[]; matched:Record<string,string>};
 export type Filters = {q:string; region:string; kind:string; cuisine:string; feature:string; menus:boolean};
@@ -43,6 +45,7 @@ export const cafeId = (c:Cafe) => c.osm || "shop/"+c.slug;
 /** An owner's confirmed hours win over the ones in the open data. */
 export const cafeHours = (c:Pick<Cafe,"hours"|"opening">) => c.hours ?? (c.opening ? parseOpening(c.opening) : undefined);
 export const placePath = (id:string) => "/p/"+id.replace("/","-");
+export const placeImage = (id:string, kind:"logo"|"photo") => "/api/places/"+id.replace("/","-")+"/"+kind;
 export const placeId = (param:string) => param.replace("-","/");
 
 /** Published shops first, then open-data places that no shop or admin decision replaces. */
@@ -62,7 +65,7 @@ export const cafeIndex = (c:Cafe) =>
   searchIndex([c.name,c.alias ?? "",c.address ?? "",c.kind ? KINDS[c.kind] : "",...(c.cuisine ?? [])],c.region);
 
 export function passes(c:Cafe, index:()=>string, f:Filters) {
-  return (!f.menus || !!c.hasMenu) && inRegion(c.region,f.region) && (!f.kind || c.kind===f.kind) &&
+  return (!f.menus || !!c.hasMenu || !!c.menu) && inRegion(c.region,f.region) && (!f.kind || c.kind===f.kind) &&
     (!f.cuisine || !!c.cuisine?.includes(f.cuisine)) && (!f.feature || !!c.features?.includes(f.feature as Feature)) &&
     (!f.q.trim() || matchesSearch(index(),f.q));
 }

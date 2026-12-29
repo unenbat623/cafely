@@ -6,6 +6,7 @@
 Sources: OpenStreetMap through Overpass (ODbL) and Overture Maps places
 (CDLA-Permissive-2.0 / Apache-2.0). Google Maps content is never copied: its terms
 forbid storing it. Delete the cache folder to download fresh data.
+Run scripts/media.mjs afterwards for logos, menus and photos.
 Writes src/lib/places.json (everything) and public/places.json (search list).
 """
 import collections, json, math, pathlib, re, sys, unicodedata, urllib.parse, urllib.request

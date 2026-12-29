@@ -33,7 +33,7 @@ export default function proxy(req: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = [
     "object-src 'none'", "base-uri 'self'", "frame-ancestors 'self'", "form-action 'self'",
-    "frame-src 'self' https://www.google.com https://maps.google.com https://www.facebook.com",
+    "frame-src 'self' https://www.google.com https://maps.google.com",
     // The map draws in a worker it creates from its own script.
     "worker-src 'self' blob:",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,

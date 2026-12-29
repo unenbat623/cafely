@@ -43,9 +43,8 @@ test("a place page shows the map, branches and photos on request", async ({page}
   await expect(page).toHaveURL(/\/p\//);
   await expect(page.getByRole("heading",{name:/Ижил нэртэй салбарууд/})).toBeVisible();
   await expect(page.locator('iframe[src^="https://www.google.com/maps"]')).toHaveCount(1);
-  await expect(page.locator('iframe[src*="facebook.com"]')).toHaveCount(0);
-  await page.getByRole("button",{name:"Зургийг үзэх"}).click();
-  await expect(page.locator('iframe[src^="https://www.facebook.com/plugins/page.php"]')).toHaveCount(1);
+  await expect(page.getByRole("link",{name:"Facebook дээр үзэх"})).toHaveAttribute("href",/facebook\.com/);
+  await expect(page.locator('img[src$="/logo"]')).toHaveCount(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect((await page.request.get("/p/node-1")).status()).toBe(404);
 });

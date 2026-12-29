@@ -170,3 +170,22 @@ test("Google photos match by name and distance, store only the place id and stop
     assert.deepEqual(await placePhotos(place,"v"),{error:"none"},"a namesake far away is rejected");
   } finally { delete process.env.GOOGLE_PLACES_API_KEY; delete process.env.GOOGLE_PHOTOS_MONTHLY; }
 });
+
+import { GET as picture } from "../src/app/api/places/[id]/[image]/route";
+
+test("logos, menus and photos come only from the dataset", async (t) => {
+  const safe = (s?:string) => !s || /^https?:$/.test(new URL(s).protocol);
+  assert(listedPlaces.filter(c=>c.logo).length>600 && listedPlaces.filter(c=>c.menu).length>100);
+  assert(listedPlaces.every(c=>(!c.logo || /^\d{8,}$/.test(c.logo)) && safe(c.menu) && (!c.photo || c.photo.startsWith("https://"))));
+  const ask = (id:string, image:string) => picture(new Request("https://cafely.test/"),{params:Promise.resolve({id:placePath(id).slice(3),image})});
+  const place = listedPlaces.find(c=>c.logo && !c.photo)!, urls:string[] = [];
+  let type = "image/jpeg";
+  t.mock.method(globalThis,"fetch",async (url:string)=>{ urls.push(url); return new Response("x",{headers:{"content-type":type}}); });
+  assert.equal((await ask(place.osm,"logo")).status,200);
+  assert.deepEqual(urls,[`https://graph.facebook.com/${place.logo}/picture?width=200&height=200`]);
+  type = "text/html";
+  assert.equal((await ask(place.osm,"logo")).status,502,"only pictures are passed on");
+  assert.equal((await ask(place.osm,"photo")).status,404);
+  assert.equal((await ask("node/1","logo")).status,404);
+  assert.equal((await ask(place.osm,"other")).status,404);
+});

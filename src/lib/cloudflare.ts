@@ -9,7 +9,7 @@ export type CloudflareBindings = {
   DB: { prepare(sql: string): D1Statement; batch(statements: D1Statement[]): Promise<D1Result[]> };
   MEDIA: {
     put(key: string, value: Uint8Array, options: { httpMetadata: { contentType: string } }): Promise<unknown>;
-    get(key: string): Promise<{ body: ReadableStream; httpEtag: string; httpMetadata?: { contentType?: string } } | null>;
+    get(key: string): Promise<{ body: ReadableStream; httpEtag: string; uploaded: Date; httpMetadata?: { contentType?: string } } | null>;
     delete(keys: string | string[]): Promise<void>;
   };
   EMAIL?: { send(message: { from: { email: string; name: string }; to: string; subject: string; text: string }): Promise<unknown> };
