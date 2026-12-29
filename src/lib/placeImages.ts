@@ -30,7 +30,9 @@ export async function placeImage(kind:PlaceImage, source:string):Promise<{body:B
     const small = await bindings.IMAGES.input(new Response(body).body!).transform({width:WIDTH[kind],height:WIDTH[kind],fit:"scale-down"})
       .output({format:"image/webp",quality:80});
     const bytes = new Uint8Array(await small.response().arrayBuffer());
-    await bindings.MEDIA.put(key,bytes,{httpMetadata:{contentType:"image/webp"}});
+    // R2 refuses simultaneous writes to one key; another visitor is saving the same picture, so still show it.
+    await bindings.MEDIA.put(key,bytes,{httpMetadata:{contentType:"image/webp"}})
+      .catch(error=>console.warn(JSON.stringify({level:"warn",event:"place_image_save",detail:String(error).slice(0,80)})));
     return {body:bytes,type:"image/webp"};
   } catch (error) {
     if (copy) return copy;
