@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { cafeHours, cafeId, FEATURES, KINDS, mapsLink, placePath, type Cafe } from "@/lib/places";
+import { cafeHours, cafeId, FEATURES, KINDS, mapsLink, placeImage, placePath, type Cafe } from "@/lib/places";
 import KindTile, { kindColor } from "./KindTile";
 import OpenStatus from "./OpenStatus";
 
@@ -9,12 +9,13 @@ const distance = (km:number) => km<1 ? Math.round(km*1000)+" м" : km.toFixed(1)
 
 export default function PlaceCard({cafe:c,km,saved,onSave}:{cafe:Cafe; km:number; saved:boolean; onSave:(id:string)=>void}) {
   const id = cafeId(c), hours = cafeHours(c);
+  const image = c.image || (c.photo ? placeImage(id,"photo") : "");
   const facts = [...(c.cuisine ?? []),...(c.features ?? []).map(x=>FEATURES[x])].slice(0,3);
   if (c.branches && c.branches>1) facts.push(c.branches+" салбар");
   return <article style={{"--wash":kindColor(c.kind)} as React.CSSProperties} className="place-wash relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 transition focus-within:border-brand hover:-translate-y-0.5 hover:border-brand hover:shadow-lg">
-    {c.image && <div className="relative -mx-5 -mt-5 mb-5 aspect-16/9"><Image src={c.image} alt="" fill unoptimized className="object-cover"/></div>}
+    {image && <div className="relative -mx-5 -mt-5 mb-5 aspect-16/9"><Image src={image} alt="" fill unoptimized className="object-cover"/></div>}
     <div className="flex items-start gap-3.5">
-      <KindTile kind={c.kind}/>
+      <KindTile kind={c.kind} logo={c.logo ? placeImage(id,"logo") : undefined}/>
       <div className="min-w-0 flex-1">
         <h3 className="text-lg leading-snug font-bold wrap-anywhere">
           <Link prefetch={false} className="after:absolute after:inset-0 after:content-['']" href={c.slug ? "/s/"+c.slug : placePath(id)}>{c.name}</Link></h3>
@@ -36,6 +37,7 @@ export default function PlaceCard({cafe:c,km,saved,onSave}:{cafe:Cafe; km:number
         <span className="text-brand" aria-hidden="true">{c.slug ? "Сайт үзэх" : c.facebook ? "Зураг, дэлгэрэнгүй" : "Дэлгэрэнгүй"}</span>}
       <span className="flex shrink-0 gap-4 whitespace-nowrap">
         {!!c.hasMenu && <Link className="relative z-1 py-2 font-semibold text-brand" href={"/s/"+c.slug+"/menu"}>Цэс үзэх</Link>}
+        {!c.hasMenu && c.menu && <a target="_blank" rel="noopener noreferrer" aria-label={c.name+" · цэс"} className="relative z-1 py-2 font-semibold text-brand" href={c.menu}>Цэс</a>}
         <a target="_blank" rel="noopener noreferrer" aria-label={c.name+" · Google Maps"} className="relative z-1 py-2 font-semibold hover:text-brand" href={mapsLink(c)}>Google Maps ↗</a>
       </span>
     </div>

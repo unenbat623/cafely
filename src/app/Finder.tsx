@@ -41,12 +41,14 @@ function Toggle({on,set,children}:{on:boolean; set:(on:boolean)=>void; children:
   return <button aria-pressed={on} onClick={()=>set(!on)} className={chipState(on)}>{children}</button>;
 }
 
-export default function Finder({ shops, reviews, first, total }: {
+export default function Finder({ shops, reviews, first, total, intro }: {
   shops: Cafe[];
   reviews: Reviews;
   /** The server's first page of results, shown until the full list arrives. */
   first: Cafe[];
   total: number;
+  /** Shown until the visitor searches or filters. */
+  intro?: React.ReactNode;
 }) {
   const [places, load] = useState(loaded);
   const [failed, fail] = useState(false);
@@ -188,7 +190,7 @@ export default function Finder({ shops, reviews, first, total }: {
     <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
       <Toggle on={open} set={on=>change({open:on ? "1" : ""})}><span aria-hidden="true" className="h-2 w-2 rounded-full bg-open"/>Одоо нээлттэй</Toggle>
       <Toggle on={savedOnly} set={on=>{setSavedOnly(on);change({});}}><Heart size={16}/>Хадгалсан ({indexed.filter(row=>saved.has(row.id)).length})</Toggle>
-      <Toggle on={menus} set={on=>change({menu:on ? "1" : ""})}>Cafely цэстэй</Toggle>
+      <Toggle on={menus} set={on=>change({menu:on ? "1" : ""})}>Цэстэй</Toggle>
       <select aria-label="Хоолны төрөл" className="field min-h-11 !w-auto max-w-44 shrink-0 !rounded-full !py-2" value={cuisine} onChange={e=>change({cuisine:e.target.value})}>
         <option value="">Бүх хоол</option>
         {(cuisine && !cuisines.includes(cuisine) ? [cuisine,...cuisines] : cuisines).map(c=><option key={c}>{c}</option>)}
@@ -199,7 +201,9 @@ export default function Finder({ shops, reviews, first, total }: {
       </select>
     </div>
 
-    <div className="mt-8 flex flex-wrap items-center gap-3">
+    {!filtered && !onMap && intro}
+
+    <div className="mt-10 flex flex-wrap items-center gap-3">
       <h2 aria-live="polite" className="mr-auto font-display text-2xl font-bold">{region || "Монгол даяар"}{count!==null && " · "+count.toLocaleString("en-US")}</h2>
       <button onClick={share} aria-label="Хайлтын холбоос хуулах" title="Хайлтын холбоос хуулах" className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-brand transition hover:border-brand"><Share2 size={17}/></button>
       <button onClick={surprise} disabled={!matches.length} className={chipState(false)+" disabled:opacity-50"}><Dices size={18} className="text-brand"/>Надад сонгоод өг</button>
@@ -235,7 +239,7 @@ export default function Finder({ shops, reviews, first, total }: {
       {partial && !matches.length && <p className="py-12 text-center">Хайж байна…</p>}
       {!partial && !matches.length && <div className="rounded-2xl border border-dashed border-line px-6 py-14 text-center">
         <p className="text-lg font-semibold">Тохирох газар олдсонгүй.</p>
-        <p className="mt-2 text-sm muted-text">{savedOnly && !saved.size ? "Зүрхэн дээр дарж дуртай газраа хадгалаарай." : menus ? "Cafely дээр цэсээ нийтэлсэн газар одоогоор энд алга." : "Өөр нэрээр хайх эсвэл шүүлтээ цөөлөөд үзээрэй."}</p>
+        <p className="mt-2 text-sm muted-text">{savedOnly && !saved.size ? "Зүрхэн дээр дарж дуртай газраа хадгалаарай." : menus ? "Цэсээ нийтэлсэн газар одоогоор энд алга." : "Өөр нэрээр хайх эсвэл шүүлтээ цөөлөөд үзээрэй."}</p>
       </div>}
       <div className="mt-1 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matches.slice(0,limit).map(card)}</div>
       {limit<matches.length && <div className="mt-8 text-center"><button className="btn btn-ghost min-h-11" onClick={()=>change({n:String(limit+PAGE)},true)}>Цааш үзэх</button></div>}

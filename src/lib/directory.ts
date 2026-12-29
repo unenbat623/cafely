@@ -23,8 +23,8 @@ async function listedShops(): Promise<Cafe[]> {
   }));
 }
 
-const card = ({name,alias,region,lat,lng,osm,address,kind,cuisine,features,branches,facebook,approx,opening}:PlaceDetails):Cafe =>
-  ({name,alias,region,lat,lng,osm,address,kind,cuisine,features,branches,opening,facebook:facebook?1:undefined,approx:approx?1:undefined});
+const card = ({name,alias,region,lat,lng,osm,address,kind,cuisine,features,branches,facebook,approx,opening,logo,photo,menu}:PlaceDetails):Cafe =>
+  ({name,alias,region,lat,lng,osm,address,kind,cuisine,features,branches,opening,menu,logo:logo?1:undefined,photo:photo?1:undefined,facebook:facebook?1:undefined,approx:approx?1:undefined});
 
 /**
  * Everything the first response needs. The full place list is a static file
