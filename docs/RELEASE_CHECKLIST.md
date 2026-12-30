@@ -21,6 +21,6 @@
 - [ ] Tune order rate limits against pilot traffic; alert on repeated rejections and kitchen load.
 
 ## Cloudflare release gate
-- [ ] GitHub Cloudflare job (worker build, isolated D1/R2/Images and actual Worker smoke) passes on the integrated head.
+- [ ] GitHub Cloudflare job (worker build, isolated D1/R2/Images, actual Worker smoke, and local recovery rehearsal) passes on the integrated head.
 - [ ] Identify separate staging Worker/D1/R2/Images; verify backup and restore on isolated resources.
 - [ ] Confirm live D1 migration order and existing media/tenant data, then obtain explicit deployment approval.

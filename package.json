@@ -17,7 +17,8 @@
     "release:smoke": "node scripts/release-smoke.mjs",
     "cf:check": "node --import tsx scripts/cf-local-check.mjs",
     "keys": "node scripts/keys.mjs",
-    "cf:smoke": "node --import tsx scripts/cf-worker-smoke.mjs"
+    "cf:smoke": "node --import tsx scripts/cf-worker-smoke.mjs",
+    "cf:recovery": "node --import tsx scripts/cf-recovery-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/comfortaa": "^5.3.1",
