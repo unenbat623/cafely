@@ -89,31 +89,39 @@ async function api(path, {method="GET",body,missing=false}={}) {
     ...(body ? {body:JSON.stringify(body)} : {}), signal:AbortSignal.timeout(30000)
   });
   if (missing && response.status===404) return null;
-  assert(response.ok, method+" Cloudflare API failed (HTTP "+response.status+")");
+  // Log only the HTTP verb and the endpoint path, never headers, query values, or response bodies.
+  const operation=method+" Cloudflare API "+path.split("?")[0];
+  assert(response.ok, operation+" failed (HTTP "+response.status+")");
   const data=await response.json();
-  assert.equal(data.success,true,"Cloudflare API returned an unsuccessful result");
+  assert.equal(data.success,true,operation+" returned an unsuccessful result");
   return data.result;
 }
 
-async function stagingResources(provision) {
-  const rows=await api("/d1/database?name="+encodeURIComponent(staging.dbName));
+export async function stagingResources(provision, request=api) {
+  const rows=await request("/d1/database?name="+encodeURIComponent(staging.dbName));
   assert(Array.isArray(rows),"Invalid D1 list");
   const matches=rows.filter(x=>x.name===staging.dbName);
   assert(matches.length<=1,"Ambiguous staging D1");
   let db=matches[0];
   if(!db) {
     assert(provision,"Staging D1 not found; authorize creation with provision_staging");
-    db=await api("/d1/database",{method:"POST",body:{name:staging.dbName}});
+    db=await request("/d1/database",{method:"POST",body:{name:staging.dbName}});
   }
-  assert.equal(db.name,staging.dbName); assert(uuidPattern.test(db.uuid)); assert.notEqual(db.uuid,production.db);
+  assert.equal(db.name,staging.dbName); assert(uuidPattern.test(db.uuid)); assert.notEqual(db.uuid,production.db,"Never use production D1 in staging");
   const bucketPath="/r2/buckets/"+staging.bucket;
-  let bucket=await api(bucketPath,{missing:true});
-  if (!bucket) {
-    assert(provision,"Staging R2 not found; authorize creation with provision_staging");
-    bucket=await api("/r2/buckets",{method:"POST",body:{name:staging.bucket}});
+  if (provision) {
+    // Provisioning is explicitly authorized and needs bucket-management permissions.
+    let bucket=await request(bucketPath,{missing:true});
+    if (!bucket) bucket=await request("/r2/buckets",{method:"POST",body:{name:staging.bucket}});
+    assert.equal(bucket.name,staging.bucket);
+  } else {
+    // A pre-provisioned bucket only needs object access. A bucket-scoped token
+    // cannot necessarily read account-wide bucket metadata. Prove that the
+    // exact staging bucket is reachable without reading other buckets or data.
+    const objects=await request(bucketPath+"/objects?prefix=uploads%2Frelease-smoke%2F&per_page=1");
+    assert(Array.isArray(objects),"Invalid staging R2 object-list response");
   }
-  assert.equal(bucket.name,staging.bucket);
-  const worker=await api("/workers/scripts/"+staging.name+"/settings",{missing:true});
+  const worker=await request("/workers/scripts/"+staging.name+"/settings",{missing:true});
   if(!worker) assert(provision,"Staging Worker does not exist; authorize creation with provision_staging");
   // If a staging Worker already exists, refuse to repurpose production bindings.
   if(worker) {
