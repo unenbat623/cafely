@@ -17,8 +17,8 @@ const TEXT = {
     head: { new: "Кафе захиалгыг тань хүлээн авахыг хүлээж байна", cooking: "Таны захиалгыг бэлтгэж байна",
       ready: "Бэлэн боллоо! Ширээнд тань авчирна", done: "Захиалга олгогдсон. Сайхан хооллоорой!", cancelled: "Захиалга цуцлагдсан. Кассаас лавлана уу" },
     readyPickup: "Бэлэн боллоо! Лангуунаас авна уу", noCharge: "Төлбөр авахгүй", refund: "Төлсөн мөнгөө буцааж авахаар кассад хандана уу",
-    counter: "Төлбөрийг касс дээр хийнэ", either: "QPay-ээр эсвэл касс дээр төлнө", live: "Энэ хуудас 10 секунд тутам шинэчлэгдэнэ", pay: "QPay-ээр төлөх",
-    paid: "QPay-ээр төлсөн", scan: "Банкны аппаараа уншуулах эсвэл доороос аппаа сонгоно уу", failed: "QPay нэхэмжлэх үүсгэж чадсангүй. Дахин оролдох эсвэл касс дээр төлнө үү.",
+    counter: "Төлбөрийг касс дээр хийнэ", either: "Онлайнаар эсвэл касс дээр төлнө", live: "Энэ хуудас 10 секунд тутам шинэчлэгдэнэ", pay: "Онлайнаар төлөх",
+    paid: "Онлайнаар төлсөн", scan: "Банкны аппаараа уншуулах эсвэл доороос аппаа сонгоно уу", failed: "Төлбөрийн нэхэмжлэх үүсгэж чадсангүй. Дахин оролдоно уу. Төлбөр хийсэн бол кассаас лавлаж, давхар төлөхгүй байна уу.",
   },
   en: {
     number: "Order number", pickup: "Takeaway", table: "Table", progress: "Order progress", total: "Total", back: "Back to menu",
@@ -26,13 +26,13 @@ const TEXT = {
     head: { new: "Waiting for the cafe to accept your order", cooking: "Your order is being prepared",
       ready: "It's ready! We'll bring it to your table", done: "Order served. Enjoy!", cancelled: "Order cancelled. Please ask at the counter" },
     readyPickup: "It's ready! Please collect it at the counter", noCharge: "You won't be charged", refund: "Please ask at the counter for your refund",
-    counter: "Pay at the counter", either: "Pay with QPay or at the counter", live: "This page updates every 10 seconds", pay: "Pay with QPay",
-    paid: "Paid with QPay", scan: "Scan with your bank app, or choose it below", failed: "Could not create a QPay invoice. Try again or pay at the counter.",
+    counter: "Pay at the counter", either: "Pay online or at the counter", live: "This page updates every 10 seconds", pay: "Pay online",
+    paid: "Paid online", scan: "Scan with your bank app, or choose it below", failed: "Could not create a payment invoice. Try again. If you have paid, confirm with the counter before paying again.",
   },
 } as const;
 
-export default function TicketView({ order, slug, id, payment, canPay }: {
-  order: Receipt; slug: string; id: string; payment: OrderPayment | null; canPay: boolean;
+export default function TicketView({ order, slug, id, payment, canPay, wire }: {
+  order: Receipt; slug: string; id: string; payment: OrderPayment | null; canPay: boolean; wire: boolean;
 }) {
   const [lang] = useLang();
   const router = useRouter();
@@ -80,7 +80,7 @@ export default function TicketView({ order, slug, id, payment, canPay }: {
           ))}
         </ol>
       )}
-      {cancelled && <p className="flex items-center justify-center gap-2 text-sm muted-text"><X size={16} /> {payment?.paid ? t.refund : t.noCharge}</p>}
+      {cancelled && <p className="flex items-center justify-center gap-2 text-sm muted-text"><X size={16} /> {payment?.paid ? t.refund : payment ? (lang === "mn" ? "Төлбөрийн төлөвийг кассаас лавлана уу." : "Ask the counter to confirm payment status.") : t.noCharge}</p>}
 
       <div className="space-y-2 border-t border-line pt-5">
         {order.lines.map((l, i) => {
@@ -96,19 +96,22 @@ export default function TicketView({ order, slug, id, payment, canPay }: {
       </div>
 
       {payment?.paid && !cancelled && <p className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500/12 p-3 font-semibold text-emerald-500"><Check size={18} /> {t.paid}</p>}
-      {canPay && !payment && <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => void pay()}>{busy ? "…" : t.pay}</button>}
+      {canPay && (!payment || (payment.provider === "wire" && !payment.checkoutUrl && !payment.paid)) && <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => void pay()}>{busy ? "…" : wire ? (lang === "mn" ? "Wire-ээр төлөх" : "Pay with Wire") : t.pay}</button>}
       {failed && <p role="alert" className="text-sm text-red-500">{t.failed}</p>}
-      {canPay && payment && !payment.paid && <PayBox payment={payment} label={t.scan} />}
+      {canPay && payment && !payment.paid && (payment.provider !== "wire" || !!payment.checkoutUrl) && <PayBox payment={payment} label={payment.provider === "wire" ? (lang === "mn" ? "Wire төлбөрийн хуудас руу шилжинэ" : "Continue to Wire checkout") : t.scan} wireLabel={lang === "mn" ? "Wire-ээр төлөх" : "Pay with Wire"} />}
 
       {!cancelled && !payment?.paid && (
-        <p className="text-center text-sm muted-text">{canPay ? t.either : t.counter}{live && " · " + t.live}</p>
+        <p className="text-center text-sm muted-text">{payment ? (lang === "mn" ? "Төлбөр баталгаажихыг хүлээнэ үү. Давхар төлбөр бүү хийгээрэй." : "Wait for payment confirmation. Do not pay twice.") : canPay ? t.either : t.counter}{live && " · " + t.live}</p>
       )}
       <Link href={menu} className="btn btn-ghost w-full">{t.back}</Link>
     </div>
   );
 }
 
-export function PayBox({ payment, label }: { payment: Pick<OrderPayment, "qr" | "links">; label: string }) {
+export function PayBox({ payment, label, wireLabel = "Wire-ээр төлөх" }: { payment: Pick<OrderPayment, "qr" | "links" | "checkoutUrl">; label: string; wireLabel?:string }) {
+  if (payment.checkoutUrl) return <div className="space-y-3 rounded-2xl border border-line p-4 text-center">
+    <p className="text-sm">Wire · {label}</p><a href={payment.checkoutUrl} className="btn btn-primary w-full" rel="noreferrer">{wireLabel}</a>
+  </div>;
   return <div className="space-y-4 rounded-2xl border border-line p-4 text-center">
     <p className="text-sm">{label}</p>
     <Image unoptimized alt="QPay QR" width={220} height={220} className="mx-auto rounded-xl" src={"/api/qr?size=440&data=" + encodeURIComponent(payment.qr)} />

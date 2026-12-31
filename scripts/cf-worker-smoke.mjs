@@ -1,6 +1,7 @@
 // Smoke-test the actual built Worker in a fresh local workerd instance, with
 // deliberately synthetic bindings. This never accesses the configured account.
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -13,6 +14,7 @@ const main=config.main;
 const modules=[main,...readdirSync(root,{recursive:true}).filter(f=>typeof f==="string"&&f.endsWith(".js")&&f!==main)]
   .map(p=>({path:resolve(root,p),type:"ESModule"}));
 const origin="https://cafely.test";
+const wireSecret="whsec_fixture-worker-smoke-only";
 const mf=new Miniflare(convertV4MiniflareOptions({
   host:"127.0.0.1",
   workers:[{
@@ -20,7 +22,7 @@ const mf=new Miniflare(convertV4MiniflareOptions({
     compatibilityDate:config.compatibility_date,compatibilityFlags:config.compatibility_flags,
     d1Databases:{DB:"isolated-db"},r2Buckets:{MEDIA:"isolated-media"},images:{binding:"IMAGES"},
     assets:{directory:resolve(root,config.assets.directory),binding:"ASSETS",routerConfig:{has_user_worker:true},assetConfig:{not_found_handling:"none"}},
-    bindings:{SITE_URL:origin,SEED_DEMO:"0"}
+    bindings:{SITE_URL:origin,SEED_DEMO:"0",WIRE_WEBHOOK_SECRET:wireSecret}
   }]
 }));
 try {
@@ -45,6 +47,12 @@ try {
     console.log("PASS Worker",path);
   }
   await ok("/api/health",/"database":"ready"/);
+  const raw=JSON.stringify({type:"endpoint.verification"}),now=Math.floor(Date.now()/1000);
+  const signature="t="+now+",v1="+createHmac("sha256",wireSecret).update(now+"."+raw).digest("hex");
+  const webhook=sig=>mf.dispatchFetch(origin+"/api/webhooks/wire",{method:"POST",headers:{"WirePayment-Signature":sig,"Content-Type":"application/json"},body:raw});
+  assert.equal((await webhook(signature)).status,204);
+  assert.equal((await webhook("t="+now+",v1="+"00".repeat(32))).status,400);
+  console.log("PASS Worker Wire webhook signature and verification ping");
   await ok("/",/Монголын кафе, рестораны лавлах/);
   await ok("/p/node-3886060466",/220 Cafe/);
   assert.equal((await request("/p/node-1")).status,404);

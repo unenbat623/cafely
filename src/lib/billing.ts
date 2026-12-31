@@ -3,6 +3,7 @@ import { z } from "zod";
 import { get, run } from "./db";
 import { planById, type PlanId } from "./plans";
 import { createInvoice, findPayment, type BankLink, type Checkout, type QPayAccount } from "./qpay";
+import { wireBillingReady, wirePlanInvoice, startWirePlan } from "./wire-payments";
 
 export interface PaymentProvider {
   createInvoice(request: { reference: string; amount: number; description: string; callback: string }): Promise<Checkout>;
@@ -63,17 +64,21 @@ export function canBuy(current: { plan: PlanId; until: number } | null, plan: Pl
   return !current || RANK[plan] > RANK[current.plan] || (plan === current.plan && current.until - now < 7 * DAY);
 }
 
+export const billingAvailable = () => process.env.WIRE_BILLING_ENABLED === "1" ? wireBillingReady() : paymentProvider() !== null;
+
 export async function openInvoice(shop: string, plan: PlanId) {
   const row = await get<{ reference: string; qr: string; links: string; amount: number }>(`SELECT i.reference,l.qr,l.links,i.amount
     FROM invoices i JOIN invoice_links l ON l.reference=i.reference
     WHERE i.shop_id=? AND i.plan=? AND i.paid_at IS NULL AND i.expires_at>? ORDER BY i.expires_at DESC LIMIT 1`, [shop, plan, Date.now() + DAY]);
-  return row && { reference: row.reference, qr: row.qr, amount: Number(row.amount), links: JSON.parse(row.links) as BankLink[] };
+  return row ? { reference: row.reference, qr: row.qr, amount: Number(row.amount), links: JSON.parse(row.links) as BankLink[], checkoutUrl: undefined as string | undefined, provider: undefined as "wire" | undefined } : wirePlanInvoice(shop,plan);
 }
 
 export async function buyPlan(shop: string, plan: PlanId) {
   const provider = paymentProvider();
-  if (!provider || !canBuy(await subscription(shop), plan)) return false;
+  if (!canBuy(await subscription(shop), plan) || plan === "free") return false;
   if (await openInvoice(shop, plan)) return true;
+  if (process.env.WIRE_BILLING_ENABLED === "1") return wireBillingReady() && startWirePlan(shop,plan);
+  if (!provider || await get("SELECT 1 FROM wire_attempts WHERE shop_id=? AND kind='plan' AND state='open'",[shop])) return false;
   const reference = randomUUID(), { price, name } = planById(plan);
   const invoice = await provider.createInvoice({ reference, amount: price, description: `Cafely ${name} багц, 30 хоног`,
     callback: `${process.env.SITE_URL}/api/billing/callback?reference=${reference}` });

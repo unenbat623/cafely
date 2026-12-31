@@ -53,10 +53,10 @@ export async function orderStatus(slug:string,id:string) {
 
 /** Create (or reuse) the QPay invoice for a saved order. The amount always comes from the database. */
 export async function payOrder(slug:string,id:string):Promise<{error?:string}> {
-  const failed={error:"QPay нэхэмжлэх үүсгэж чадсангүй. Дахин оролдох эсвэл касс дээр төлнө үү."};
+  const failed={error:"Төлбөрийн нэхэмжлэх үүсгэж чадсангүй. Дахин оролдоно уу. Төлбөр хийсэн бол давхар бүү төлөөрэй."};
   if (!uuid.safeParse(id).success) return failed;
   const shop=await publicShop(slug);
   if (!shop || !await allowAttempt("pay-order",id)) return failed;
   try { return await startPayment(shop.id,id) ? {} : failed; }
-  catch { console.error(JSON.stringify({level:"error",event:"qpay_invoice_failed"})); return failed; }
+  catch { console.error(JSON.stringify({level:"error",event:"payment_invoice_failed"})); return failed; }
 }
