@@ -97,7 +97,48 @@ async function api(path, {method="GET",body,missing=false}={}) {
   return data.result;
 }
 
-export async function stagingResources(provision, request=api) {
+// Bucket-scoped R2 credentials authenticate through S3 SigV4, never the Cloudflare REST API.
+// https://developers.cloudflare.com/r2/platform/troubleshooting/#object-level-api-tokens-fail-against-the-rest-api
+/**
+ * @param {string} action
+ * @param {{key?:string,file?:string}} [object]
+ * @param {(executable:string,args:string[],options:{encoding:"utf8",timeout:number,env:Record<string,string>})=>{status:number|null,stdout?:string,stderr?:string,error?:Error}} [execute]
+ * @param {Record<string,string|undefined>} [env]
+ */
+export function stagingS3(action, {key,file}={}, execute=spawnSync, env=process.env) {
+  assert(["list-objects-v2","put-object","delete-object"].includes(action),"Unsupported staging S3 operation");
+  const access=env.CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID, secret=env.CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY;
+  assert(access && secret,"Missing protected staging R2 S3 credentials");
+  const args=["s3api",action,"--bucket",staging.bucket,"--endpoint-url",
+    "https://"+production.account+".r2.cloudflarestorage.com","--region","auto","--output","json","--no-cli-pager"];
+  if(action==="list-objects-v2") {
+    assert(key===undefined && file===undefined,"Unexpected list arguments");
+    args.push("--prefix","uploads/release-smoke/","--max-keys","1","--no-paginate");
+  } else {
+    assert(/^uploads\/release-smoke\/[a-f0-9]{20}\.webp$/.test(key??""),"Refuse non-fixture R2 object");
+    args.push("--key",key);
+    if(action==="put-object") {
+      assert(typeof file==="string" && file.length>0,"Missing smoke fixture file");
+      args.push("--body",file,"--content-type","image/webp");
+    } else assert(file===undefined,"Unexpected delete file");
+  }
+  // Only the S3 process receives S3 auth; never pass the deployment token or ambient AWS profiles.
+  const childEnv={PATH:env.PATH??"",HOME:env.HOME??"/tmp",LANG:"C.UTF-8",
+    AWS_ACCESS_KEY_ID:access,AWS_SECRET_ACCESS_KEY:secret,AWS_DEFAULT_REGION:"auto",
+    AWS_CONFIG_FILE:"/dev/null",AWS_SHARED_CREDENTIALS_FILE:"/dev/null",AWS_EC2_METADATA_DISABLED:"true",
+    AWS_PAGER:"",AWS_CLI_AUTO_PROMPT:"off",AWS_REQUEST_CHECKSUM_CALCULATION:"when_required",
+    AWS_RESPONSE_CHECKSUM_VALIDATION:"when_required",AWS_MAX_ATTEMPTS:"2"};
+  const result=execute("aws",args,{encoding:"utf8",timeout:90000,env:childEnv});
+  // Do not print subprocess stdout/stderr or request headers; they can contain credentials or object metadata.
+  assert(!result.error && result.status===0,"Staging R2 S3 "+action+" failed; check scoped credentials and AWS CLI availability");
+  if(action==="delete-object") return;
+  let data;
+  try {data=JSON.parse(result.stdout)} catch {throw Error("Invalid staging R2 S3 response")}
+  if(action==="list-objects-v2") assert(data?.Name===staging.bucket,"Staging R2 bucket identity differs");
+  else assert(typeof data?.ETag==="string" && data.ETag.length>0,"Missing R2 fixture ETag");
+}
+
+export async function stagingResources(provision, request=api, s3=stagingS3) {
   const rows=await request("/d1/database?name="+encodeURIComponent(staging.dbName));
   assert(Array.isArray(rows),"Invalid D1 list");
   const matches=rows.filter(x=>x.name===staging.dbName);
@@ -114,13 +155,10 @@ export async function stagingResources(provision, request=api) {
     let bucket=await request(bucketPath,{missing:true});
     if (!bucket) bucket=await request("/r2/buckets",{method:"POST",body:{name:staging.bucket}});
     assert.equal(bucket.name,staging.bucket);
-  } else {
-    // A pre-provisioned bucket only needs object access. A bucket-scoped token
-    // cannot necessarily read account-wide bucket metadata. Prove that the
-    // exact staging bucket is reachable without reading other buckets or data.
-    const objects=await request(bucketPath+"/objects?prefix=uploads%2Frelease-smoke%2F&per_page=1");
-    assert(Array.isArray(objects),"Invalid staging R2 object-list response");
   }
+  // List only the synthetic prefix via S3, not REST; verify before migration or deploy.
+  // For provisioning, the operator must also arrange scoped S3 credentials for the new bucket.
+  s3("list-objects-v2");
   const worker=await request("/workers/scripts/"+staging.name+"/settings",{missing:true});
   if(!worker) assert(provision,"Staging Worker does not exist; authorize creation with provision_staging");
   // If a staging Worker already exists, refuse to repurpose production bindings.
@@ -139,7 +177,8 @@ export async function stagingResources(provision, request=api) {
 function wrangler(args, {input,quiet=false}={}) {
   const executable=resolve("node_modules/.bin/wrangler");
   const result=spawnSync(executable,args,{encoding:"utf8",input,timeout:12*60*1000,
-    env:{...process.env,CI:"true",WRANGLER_SEND_METRICS:"false",CLOUDFLARE_API_TOKEN:token(),CLOUDFLARE_ACCOUNT_ID:production.account}});
+    env:{...process.env,CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID:"",CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY:"",
+      CI:"true",WRANGLER_SEND_METRICS:"false",CLOUDFLARE_API_TOKEN:token(),CLOUDFLARE_ACCOUNT_ID:production.account}});
   if(result.error || result.status!==0) {
     // Do not print CLI output from secret commands; it can contain sensitive data.
     if(!quiet && result.stderr) console.error(result.stderr.replaceAll(token(),"[REDACTED]"));
@@ -248,18 +287,18 @@ async function run() {
     const temp=mkdtempSync(join(tmpdir(),"cafely-stage-"));
     const key="uploads/release-smoke/"+randomBytes(10).toString("hex")+".webp";
     const bytes=Buffer.from("cafely-isolated-release-"+revision);
-    let uploaded=false;
+    let attempted=false;
     try {
       const file=join(temp,"fixture.webp");writeFileSync(file,bytes);
-      wrangler(["r2","object","put",selected.bucket+"/"+key,"--file",file,"--content-type","image/webp","--remote",...cfg]);
-      uploaded=true;
+      attempted=true;
+      stagingS3("put-object",{key,file});
       const r=await http(selected.origin,"/"+key);
       assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
       console.log("PASS hosted staging R2 read/write");
     } finally {
       rmSync(temp,{recursive:true,force:true});
       // Remove only this randomly named staging fixture, never production content.
-      if(uploaded) wrangler(["r2","object","delete",selected.bucket+"/"+key,"--remote",...cfg]);
+      if(attempted) stagingS3("delete-object",{key});
     }
   }
   console.log("PASS "+target+" release "+revision+"; Wire checkout flags remain disabled");

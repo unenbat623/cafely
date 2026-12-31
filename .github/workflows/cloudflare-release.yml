@@ -134,9 +134,13 @@ jobs:
         with:
           name: cafely-release-${{ needs.gate.outputs.sha }}
           path: release
+      - name: Verify S3-compatible CLI availability
+        run: aws --version
       - name: Migrate, deploy and smoke isolated staging
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_STAGING_TOKEN }}
+          CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID }}
+          CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY: ${{ secrets.CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY }}
           RELEASE_TARGET: staging
           RELEASE_SHA: ${{ needs.gate.outputs.sha }}
           PROVISION_STAGING: ${{ inputs.provision_staging }}
