@@ -103,7 +103,7 @@ async function api(path, {method="GET",body,missing=false}={}) {
  * @param {string} action
  * @param {{key?:string,file?:string}} [object]
  * @param {(executable:string,args:string[],options:{encoding:"utf8",timeout:number,env:Record<string,string>})=>{status:number|null,stdout?:string,stderr?:string,error?:Error}} [execute]
- * @param {NodeJS.ProcessEnv} [env]
+ * @param {Record<string,string|undefined>} [env]
  */
 export function stagingS3(action, {key,file}={}, execute=spawnSync, env=process.env) {
   assert(["list-objects-v2","put-object","delete-object"].includes(action),"Unsupported staging S3 operation");
