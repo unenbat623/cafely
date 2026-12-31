@@ -99,6 +99,12 @@ async function api(path, {method="GET",body,missing=false}={}) {
 
 // Bucket-scoped R2 credentials authenticate through S3 SigV4, never the Cloudflare REST API.
 // https://developers.cloudflare.com/r2/platform/troubleshooting/#object-level-api-tokens-fail-against-the-rest-api
+/**
+ * @param {string} action
+ * @param {{key?:string,file?:string}} [object]
+ * @param {(executable:string,args:string[],options:{encoding:"utf8",timeout:number,env:Record<string,string>})=>{status:number|null,stdout?:string,stderr?:string,error?:Error}} [execute]
+ * @param {NodeJS.ProcessEnv} [env]
+ */
 export function stagingS3(action, {key,file}={}, execute=spawnSync, env=process.env) {
   assert(["list-objects-v2","put-object","delete-object"].includes(action),"Unsupported staging S3 operation");
   const access=env.CLOUDFLARE_STAGING_R2_ACCESS_KEY_ID, secret=env.CLOUDFLARE_STAGING_R2_SECRET_ACCESS_KEY;
