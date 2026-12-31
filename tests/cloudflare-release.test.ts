@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 // Controller has no Cloudflare side effects on import.
-import { makeConfig, releaseGate, production, staging } from "../scripts/cloudflare-release.mjs";
+import { makeConfig, releaseGate, production, staging, stagingResources } from "../scripts/cloudflare-release.mjs";
 
 const sha = "a".repeat(40), other = "b".repeat(40), stageId="11111111-2222-3333-4444-555555555555";
 const source = {
@@ -40,4 +40,60 @@ test("production deploy requires main SHA, hosted staging, explicit backup and c
   assert.deepEqual(c.send_email,[{name:"EMAIL"}]);
   assert.throws(()=>makeConfig(source,"production",stageId,sha));
   assert.doesNotThrow(()=>releaseGate({...valid,target:"staging",revision:other,stagingPassed:false,confirmation:"",backupReference:""}));
+});
+
+test("pre-provisioned staging uses bucket-scoped object access and never provisions",async()=>{
+  const paths:string[]=[];
+  const request=async(path:string, options?:{method?:string})=>{
+    paths.push(path);
+    assert.notEqual(options?.method,"POST");
+    if(path.startsWith("/d1/database?")) return [{name:staging.dbName,uuid:stageId}];
+    if(path===`/r2/buckets/${staging.bucket}/objects?prefix=uploads%2Frelease-smoke%2F&per_page=1`) return [];
+    if(path===`/workers/scripts/${staging.name}/settings`) return {bindings:[]};
+    throw Error("Unexpected endpoint "+path);
+  };
+  assert.equal(await stagingResources(false,request),stageId);
+  assert.deepEqual(paths,[`/d1/database?name=${staging.dbName}`,`/r2/buckets/${staging.bucket}/objects?prefix=uploads%2Frelease-smoke%2F&per_page=1`,`/workers/scripts/${staging.name}/settings`]);
+});
+
+test("pre-provisioned staging fails closed on R2 denial or malformed response",async()=>{
+  for(const result of [null,{},new Error("HTTP 403")]) {
+    const paths:string[]=[];
+    const request=async(path:string)=>{
+      paths.push(path);
+      if(path.startsWith("/d1/database?")) return [{name:staging.dbName,uuid:stageId}];
+      if(result instanceof Error) throw result;
+      return result;
+    };
+    await assert.rejects(()=>stagingResources(false,request),/HTTP 403|Invalid staging R2/);
+    assert.equal(paths.length,2);
+  }
+});
+
+test("staging still refuses production D1, production R2 binding and live Wire keys",async()=>{
+  for(const [id,bindings,expected] of [[production.db,[],/production D1/],[stageId,[{name:"MEDIA",bucket_name:production.bucket}],/Staging Worker R2 binding differs/],[stageId,[{name:"WIRE_API_KEY",type:"secret_text"}],/live Wire API credential/]] as const) {
+    const request=async(path:string)=>{
+      if(path.startsWith("/d1/database?")) return [{name:staging.dbName,uuid:id}];
+      if(path.includes("/objects?")) return [];
+      return {bindings};
+    };
+    await assert.rejects(()=>stagingResources(false,request),expected);
+  }
+});
+
+test("authorized provisioning retains exact-name bucket metadata and creation checks",async()=>{
+  const calls:Array<[string,string|undefined]>=[];
+  const request=async(path:string,options?:{method?:string,body?:unknown})=>{
+    calls.push([path,options?.method]);
+    if(path.startsWith("/d1/database?")) return [{name:staging.dbName,uuid:stageId}];
+    if(path===`/r2/buckets/${staging.bucket}`) return null;
+    if(path==="/r2/buckets"&&options?.method==="POST") {
+      assert.deepEqual(options.body,{name:staging.bucket});
+      return {name:staging.bucket};
+    }
+    if(path===`/workers/scripts/${staging.name}/settings`) return null;
+    throw Error("Unexpected endpoint "+path);
+  };
+  assert.equal(await stagingResources(true,request),stageId);
+  assert(calls.some(([path,method])=>path==="/r2/buckets"&&method==="POST"));
 });
